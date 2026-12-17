@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowRight, Eye, EyeOff, Leaf, Store, CheckCircle2, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, Leaf, Store, CheckCircle2, ShieldCheck, KeyRound } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { authService } from '../services/authService.js';
 import { accountSession } from '../services/accountSession.js';
@@ -10,6 +10,7 @@ import { useAccountStore } from '../stores/useAccountStore.js';
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
 import { StaggerContainer, StaggerItem } from '../components/motion/MotionPrimitives.jsx';
 import { validateNewPassword } from '../services/passwordPolicy.js';
+import { OTP_CONFIG } from '../config/authRecoveryConfig.js';
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -63,7 +64,16 @@ export function LoginPage({ initialMode = 'login' }) {
     const [busy, setBusy] = useState(false);
     const [googleBusy, setGoogleBusy] = useState(false);
     const [googleError, setGoogleError] = useState('');
+    const [cooldown, setCooldown] = useState(0);
     const configuration = getSupabaseConfigurationStatus();
+
+    useEffect(() => {
+        if (cooldown <= 0) return;
+        const timer = setInterval(() => {
+            setCooldown(prev => (prev <= 1 ? 0 : prev - 1));
+        }, 1000);
+        return () => clearInterval(timer);
+    }, [cooldown]);
 
     useEffect(() => {
         if (typeof window === 'undefined') return;
@@ -125,8 +135,10 @@ export function LoginPage({ initialMode = 'login' }) {
         setBusy(true); setMessage('');
         try {
             if (mode === 'forgot') {
+                if (cooldown > 0) return;
                 await authService.requestPasswordReset(normalized, `${window.location.origin}/reset-password`);
-                setMessage('Nếu email tồn tại trong hệ thống, hướng dẫn đặt lại mật khẩu sẽ được gửi.');
+                setCooldown(OTP_CONFIG.resendCooldownSeconds);
+                setMessage('Nếu email tồn tại trong hệ thống, hướng dẫn đặt lại mật khẩu và mã xác nhận OTP sẽ được gửi.');
             } else if (mode === 'register') {
                 const response = await authService.signUp({ email: normalized, password, name: name.trim(), emailRedirectTo: `${window.location.origin}/login` });
                 if (response.requiresEmailConfirmation) setMessage('Vui lòng kiểm tra email để xác nhận tài khoản, rồi đăng nhập.');
@@ -159,6 +171,7 @@ export function LoginPage({ initialMode = 'login' }) {
     return (
         <div className="login-page">
             <section className="login-story">
+                <img className="story-art" src="/bin-shop.svg" width="640" height="320" alt="" />
                 <div className="login-ambient" aria-hidden="true">
                     <div className="login-ambient-orb"/>
                     <div className="login-ambient-orb"/>
@@ -178,15 +191,15 @@ export function LoginPage({ initialMode = 'login' }) {
                     <div className="login-features">
                         <StaggerItem className="login-feature-item">
                             <span className="login-feature-icon"><CheckCircle2 size={16}/></span>
-                            <span>Bán hàng siêu nhanh, hỗ trợ bán lẻ, bán thùng và cân kg</span>
+                            <span>Bán lẻ, bán theo thùng hoặc cân ký</span>
                         </StaggerItem>
                         <StaggerItem className="login-feature-item">
                             <span className="login-feature-icon"><CheckCircle2 size={16}/></span>
-                            <span>Sổ nợ rõ ràng, ghi nhớ chi tiết từng khách mua chịu</span>
+                            <span>Theo dõi công nợ từng khách</span>
                         </StaggerItem>
                         <StaggerItem className="login-feature-item">
                             <span className="login-feature-icon"><CheckCircle2 size={16}/></span>
-                            <span>Tồn kho chính xác, cảnh báo kịp thời khi hàng sắp hết</span>
+                            <span>Cảnh báo khi hàng sắp hết</span>
                         </StaggerItem>
                     </div>
                 </StaggerContainer>
@@ -293,10 +306,23 @@ export function LoginPage({ initialMode = 'login' }) {
                                 {message}
                             </p>
                         )}
-                        <button type="submit" disabled={busy || googleBusy || !configuration.configured} className="button primary full">
-                            {busy ? 'Đang xử lý…' : mode === 'login' ? 'Đăng nhập' : mode === 'register' ? 'Tạo tài khoản' : 'Gửi hướng dẫn'} <ArrowRight size={19}/>
+                        <button type="submit" disabled={busy || googleBusy || !configuration.configured || (mode === 'forgot' && cooldown > 0)} className="button primary full">
+                            {busy ? 'Đang xử lý…' : mode === 'login' ? 'Đăng nhập' : mode === 'register' ? 'Tạo tài khoản' : cooldown > 0 ? `Gửi lại sau ${cooldown}s` : 'Gửi hướng dẫn'} <ArrowRight size={19}/>
                         </button>
                     </form>
+                    {mode === 'forgot' && (
+                        <div style={{ marginTop: '12px', textAlign: 'center' }}>
+                            <button
+                                type="button"
+                                className="text-link"
+                                disabled={busy || googleBusy}
+                                onClick={() => navigate('/reset-password?mode=otp' + (email ? `&email=${encodeURIComponent(email.trim().toLowerCase())}` : ''))}
+                                style={{ fontSize: '13px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                            >
+                                <KeyRound size={15} /> Tôi đã có mã xác nhận OTP
+                            </button>
+                        </div>
+                    )}
                     <button type="button" className="text-link login-mode-link" disabled={busy || googleBusy} onClick={() => switchMode(mode === 'forgot' ? 'login' : 'forgot')}>
                         {mode === 'forgot' ? 'Quay lại đăng nhập' : 'Quên mật khẩu?'}
                     </button>

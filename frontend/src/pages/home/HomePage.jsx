@@ -1,7 +1,7 @@
 import { useShallow } from 'zustand/react/shallow';
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ShoppingBasket, PackagePlus, BookOpen, Package, Wallet, Users, ArrowUpRight, Sun, CalendarDays, CircleAlert, Lightbulb, ChevronRight } from 'lucide-react';
+import { ArrowRight, ShoppingBasket, PackagePlus, BookOpen, Package, Wallet, Users, ArrowUpRight, CalendarDays, CircleAlert, Lightbulb, ChevronRight } from 'lucide-react';
 import { useActiveShopStore } from '../../stores/useActiveShopStore';
 import { useAccountStore } from '../../stores/useAccountStore';
 import { useOwnerDashboard } from '../../hooks/useOwnerDashboard.js';
@@ -42,25 +42,34 @@ export function HomePage() {
 
     return (
         <div className="home-page">
-            <div className="page-heading home-heading">
+            <section className="shop-welcome">
+                <img src="/bin-shop.svg" alt="" width="640" height="320" fetchPriority="high" />
                 <div>
-                    <div className="eyebrow"><Sun size={18}/> MỘT NGÀY BUÔN BÁN THẬT VUI</div>
-                    <h1>Chào bạn, hôm nay thế nào?</h1>
-                    <p>Cùng chăm chút tiệm nhỏ của mình nhé.</p>
+                    <span className="shop-date"><CalendarDays size={17}/>{date}</span>
+                    <h1>{store?.name || 'Tạp hóa BIN'}</h1>
+                    <p>{isNewStore ? 'Nhập mặt hàng đầu tiên để bắt đầu bán.' : 'Tổng quan hoạt động hôm nay'}</p>
+                    <div className="shop-actions">
+                        <Link className="button primary" to={isNewStore ? '/import' : '/sales'}>
+                            {isNewStore ? <PackagePlus size={20}/> : <ShoppingBasket size={20}/>}
+                            {isNewStore ? 'Nhập hàng' : 'Bán hàng'}
+                        </Link>
+                        <Link className="button secondary" to={isNewStore ? '/sales' : '/import'}>
+                            {isNewStore ? <ShoppingBasket size={20}/> : <PackagePlus size={20}/>}
+                            {isNewStore ? 'Bán hàng' : 'Nhập hàng'}
+                        </Link>
+                    </div>
                 </div>
-                <div className="date-chip"><CalendarDays size={18}/>{date}</div>
-            </div>
+            </section>
 
             <StaggerContainer as="section" className="stats-grid" aria-label="Tình hình cửa hàng">
                 <StaggerItem className="stat-card revenue">
                     <div className="stat-top">
                         <span className="stat-icon"><Wallet size={24}/></span>
-                        <span>Hôm nay đã thu</span>
-                        <span className="stat-badge">Hôm nay</span>
+                        <span>Thực thu hôm nay</span>
                     </div>
-                    <div className="stat-value">{received === undefined || received === null ? '0 ₫' : formatCurrency(received)}</div>
+                    <div className="stat-value">{received === undefined || received === null ? '—' : formatCurrency(received)}</div>
                     <div className="stat-bottom">
-                        <span>{dashboard.error || (dataMode === 'supabase' && store?.role !== 'owner' ? 'Chỉ chủ tiệm xem số tiền' : 'Bán hàng + trả nợ − hoàn tiền')}</span>
+                        <span>{dashboard.error || (dataMode === 'supabase' && store?.role !== 'owner' ? 'Chỉ chủ tiệm xem số tiền' : 'Đã trừ tiền hoàn')}</span>
                         <Link to="/revenue" className="mini-circle" title="Xem báo cáo doanh thu"><ArrowUpRight size={19}/></Link>
                     </div>
                 </StaggerItem>
@@ -69,12 +78,12 @@ export function HomePage() {
                     <Link to="/debt" className="stat-card debt-stat">
                         <div className="stat-top">
                             <span className="stat-icon"><Users size={22}/></span>
-                            <span>Khách đang nợ</span>
+                            <span>Khách nợ</span>
                             <ArrowUpRight size={18}/>
                         </div>
                         <div className="stat-value">{debt === undefined ? '0 ₫' : formatCurrency(debt)}</div>
                         <div className="stat-bottom">
-                            <span>{debtCustomers === undefined ? '0' : debtCustomers} khách còn tiền nợ</span>
+                            <span>{debtCustomers ?? '—'} khách</span>
                             <span className="text-link">Xem sổ nợ <ArrowRight size={15}/></span>
                         </div>
                     </Link>
@@ -82,10 +91,10 @@ export function HomePage() {
                     <Link to="/inventory?filter=low" className="stat-card low-stock-stat">
                         <div className="stat-top">
                             <span className="stat-icon warning"><CircleAlert size={22}/></span>
-                            <span>Cảnh báo tồn kho</span>
+                            <span>Tồn thấp</span>
                             <ArrowUpRight size={18}/>
                         </div>
-                        <div className="stat-value">{lowStockCount === undefined || lowStockCount === '—' ? 0 : lowStockCount}</div>
+                        <div className="stat-value">{lowStockCount === undefined || lowStockCount === '—' ? '—' : lowStockCount}</div>
                         <div className="stat-bottom">
                             <span>Mặt hàng chạm ngưỡng tồn</span>
                             <span className="text-link">Kiểm tra kho <ArrowRight size={15}/></span>
@@ -95,7 +104,7 @@ export function HomePage() {
                     <Link to="/inventory" className="stat-card catalog-stat">
                         <div className="stat-top">
                             <span className="stat-icon info"><Package size={22}/></span>
-                            <span>Mặt hàng kinh doanh</span>
+                            <span>Mặt hàng</span>
                             <ArrowUpRight size={18}/>
                         </div>
                         <div className="stat-value">{activeCount}</div>
@@ -112,8 +121,8 @@ export function HomePage() {
                     <div className="onboarding-header">
                         <span className="choice-icon green"><PackagePlus size={28}/></span>
                         <div>
-                            <h2>Bắt đầu chăm chút tiệm của bạn</h2>
-                            <p>Tiệm của bạn đã sẵn sàng. Hãy hoàn thành 3 bước dưới đây để đón lượt khách đầu tiên.</p>
+                            <h2>Thiết lập cửa hàng</h2>
+                            <p>Chọn một việc để bắt đầu.</p>
                         </div>
                     </div>
                     <div className="onboarding-steps">
@@ -145,26 +154,27 @@ export function HomePage() {
                 </section>
             )}
 
-            <section className="quick-section">
-                <div className="section-heading">
-                    <h2>Bạn muốn làm gì?</h2>
-                    <span>Chạm một lần, bắt đầu ngay</span>
-                </div>
-                <StaggerContainer className="quick-grid">
-                    {actions.map(a => (
-                        <StaggerItem key={a.to}>
-                            <Link className={`quick-card ${a.color}`} to={a.to}>
-                                <div className="quick-top">
-                                    <span className="quick-icon"><a.icon size={29} strokeWidth={1.7}/></span>
-                                    <ArrowUpRight className="quick-arrow" size={21}/>
-                                </div>
-                                <h3>{a.label}</h3>
-                                <p>{a.text}</p>
-                            </Link>
-                        </StaggerItem>
-                    ))}
-                </StaggerContainer>
-            </section>
+            {!isNewStore && (
+                <section className="quick-section">
+                    <div className="section-heading">
+                        <h2>Thao tác nhanh</h2>
+                    </div>
+                    <StaggerContainer className="quick-grid">
+                        {actions.map(a => (
+                            <StaggerItem key={a.to}>
+                                <Link className={`quick-card ${a.color}`} to={a.to}>
+                                    <div className="quick-top">
+                                        <span className="quick-icon"><a.icon size={29} strokeWidth={1.7}/></span>
+                                        <ArrowUpRight className="quick-arrow" size={21}/>
+                                    </div>
+                                    <h3>{a.label}</h3>
+                                    <p>{a.text}</p>
+                                </Link>
+                            </StaggerItem>
+                        ))}
+                    </StaggerContainer>
+                </section>
+            )}
 
             {ownerCloud && <OwnerDashboard {...dashboard} businessType={store.businessType}/>}
 
@@ -214,7 +224,7 @@ export function HomePage() {
             </div>
 
             <div className="home-note">
-                <span className="status-dot"/> {dataMode === 'supabase' ? 'Dữ liệu cửa hàng đang đọc từ Supabase DB.' : 'Bạn đang xem dữ liệu trên máy. Hãy sao lưu thường xuyên nhé!'}
+                <span className="status-dot"/> {dataMode === 'supabase' ? 'Dữ liệu được lưu trực tuyến.' : 'Bạn đang xem dữ liệu trên máy. Hãy sao lưu thường xuyên nhé!'}
             </div>
         </div>
     );

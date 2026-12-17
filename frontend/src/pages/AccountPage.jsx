@@ -61,6 +61,17 @@ export function AccountPage() {
                     <p>{store.name} · {businessTypeLabel(store.businessType)} · {store.role === 'owner' ? 'Chủ tiệm' : 'Nhân viên'}</p>
                 </div>
                 <Link className="button secondary" to="/setup">{stores.length > 1 ? 'Đổi / thêm cửa hàng' : 'Thêm cửa hàng'}</Link>
+                {dataMode === 'supabase' && <button className="button secondary" disabled={busy} onClick={async () => {
+                    if (!window.confirm('Đăng xuất các thiết bị khác? Phiên hiện tại vẫn được giữ.')) return;
+                    setBusy(true);
+                    setSuccess('');
+                    setError('');
+                    try {
+                        await authService.revokeOtherSessions();
+                        setSuccess('Đã thu hồi quyền làm mới phiên trên các thiết bị khác. Phiên cũ có thể hoạt động đến khi mã truy cập hết hạn.');
+                    } catch { setError('Chưa thu hồi được phiên. Hãy thử lại.'); }
+                    finally { setBusy(false); }
+                }}>Đăng xuất thiết bị khác</button>}
                 <button className="button secondary" onClick={() => setExit(true)}><LogOut size={18}/> Đăng xuất</button>
             </StaggerItem>
             <StaggerItem className="info-box account-status">

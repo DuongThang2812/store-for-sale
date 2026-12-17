@@ -1,3 +1,4 @@
+import { operation } from './operationsApi.js';
 import { getSupabaseClient } from '../lib/supabase.js';
 import { mapPaymentCommand } from '../mappers/transactionMapper.js';
 import { pageRange, requiredText, requireUuid, unwrap } from './serviceUtils.js';
@@ -46,7 +47,7 @@ export function createCustomerService(clientProvider = getSupabaseClient) {
             }));
         },
         recordDebtPayment(storeId, command) {
-            return unwrap(clientProvider().rpc('record_debt_payment', mapPaymentCommand(storeId, command)));
+            return unwrap(operation(clientProvider(), 'record_debt_payment', mapPaymentCommand(storeId, command)));
         },
     });
 }

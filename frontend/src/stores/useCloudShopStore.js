@@ -32,7 +32,7 @@ export const useCloudShopStore = create((set, get) => ({
     ...empty(),
     // Retain uncertain request IDs across session refresh; each key includes actor + shop.
     reset() { generation += 1; scopeVersion += 1; set(empty()); },
-    async load(storeId) {
+    async load(storeId, { background = false } = {}) {
         const current = ++generation;
         const first = get().storeId !== storeId;
         if (first) scopeVersion += 1;
@@ -49,6 +49,7 @@ export const useCloudShopStore = create((set, get) => ({
             set({ products, customers, entries, loading: false, error: '' });
         } catch (error) {
             if (current !== generation || get().storeId !== storeId) return;
+            if (background) return;
             set({ loading: false, error: error.message || 'Chưa tải được dữ liệu cửa hàng.' });
             throw error;
         }

@@ -53,7 +53,7 @@ export function MainLayout() {
                     <span className="status-dot"/>
                     <span>{store?.name || 'Cửa hàng của bạn'}</span>
                 </div>
-                <p className="nav-caption">VIỆC HẰNG NGÀY</p>
+                <p className="nav-caption">HẰNG NGÀY</p>
                 <nav className="main-nav" aria-label="Điều hướng chính">
                     {visibleNavItems.map(n => (
                         <NavLink
@@ -69,6 +69,7 @@ export function MainLayout() {
                     ))}
                 </nav>
                 <div className="sidebar-secondary">
+                    <p className="nav-caption">QUẢN LÝ</p>
                     <NavLink to="/history" className={({ isActive }) => isActive ? 'nav-item active' : 'nav-item'}>
                         <History size={20}/> Lịch sử hoạt động
                     </NavLink>
@@ -133,7 +134,7 @@ export function MainLayout() {
                     </Link>
                     <div className="topbar-right">
                         <span className="demo-tag">
-                            <span className="status-dot"/> {dbPage ? 'Dữ liệu DB' : 'Giao dịch trên máy'}
+                            <span className="status-dot"/> {dbPage ? 'Dữ liệu cửa hàng' : 'Lưu trên máy'}
                         </span>
                         <Link className="avatar" aria-label="Tài khoản và sao lưu" to="/account">
                             {profile?.name?.slice(0, 2).toUpperCase() || "NM"}

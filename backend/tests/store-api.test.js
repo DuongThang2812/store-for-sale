@@ -342,3 +342,57 @@ test('Edge Function Store API: creates store via POST /stores', async () => {
     assert.equal(body.data.storeId, '55555555-5555-5555-5555-555555555555');
     assert.equal(body.requestId, correlationId);
 });
+
+test('Store API passes verified user token and denies missing profiles', async () => {
+    let verified;
+    const handler = createStoreApiHandler({
+        authClientProvider: () => createMockDeps().identity.client(),
+        dbClientProvider: token => {
+            verified = token;
+            const query = {
+                select: () => query, eq: () => query,
+                maybeSingle: async () => ({ data: null, error: null })
+            };
+            return { from: () => query };
+        }
+    });
+    for (const method of ['GET', 'POST']) {
+        const res = await handler(new Request('https://example.invalid/store-api/stores', {
+            method, headers: { authorization: 'Bearer token-user1' }
+        }));
+        assert.equal(res.status, 403);
+        assert.equal(verified, 'token-user1');
+    }
+});
+
+test('Operations endpoint forwards only allowed commands with the user session', async () => {
+    const query = { select: () => query, eq: () => query,
+        maybeSingle: async () => ({ data: { account_status: 'active' } }) };
+    const calls = [];
+    const handler = createStoreApiHandler({
+        authClientProvider: () => createMockDeps().identity.client(),
+        dbClientProvider: token => ({
+            from: () => query,
+            rpc: async (op, body) => {
+                calls.push([token, op, body]);
+                return { data: [] };
+            }
+        })
+    });
+    const params = { p_store_id: storeA.id, p_request_id: crypto.randomUUID() };
+    const send = op => handler(new Request('https://example.invalid/store-api/operations/' + op, {
+        method: 'POST', headers: { authorization: 'Bearer token-user1' }, body: JSON.stringify(params)
+    }));
+    assert.equal((await send('transaction_status')).status, 200);
+    assert.equal((await send('unlisted')).status, 404);
+    assert.deepEqual(calls, [['token-user1', 'transaction_status', params]]);
+});
+
+test('Store API rejects unlisted browser origins before reading credentials', async () => {
+    const handler = createStoreApiHandler({ allowedOrigins: ['https://example.invalid'] });
+    const response = await handler(new Request('https://example.invalid/store-api/stores', {
+        method: 'OPTIONS', headers: { origin: 'https://other.invalid' }
+    }));
+    assert.equal(response.status, 403);
+    assert.equal(response.headers.get('access-control-allow-origin'), null);
+});

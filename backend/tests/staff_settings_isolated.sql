@@ -17,6 +17,24 @@ insert into auth.users(id,email,raw_user_meta_data) values
 set local role authenticated;
 select set_config('request.jwt.claim.sub','fc000000-0000-4000-8000-000000000001',true);
 select set_config('test.store',public.create_store('Staff settings test')::text,true);
+select public.drawer_entry(current_setting('test.store')::uuid,'fc000000-0000-4000-8000-000000000501','open',100000);
+select public.drawer_entry(current_setting('test.store')::uuid,'fc000000-0000-4000-8000-000000000502','expense',10000,
+ 'fc000000-0000-4000-8000-000000000501','Điện') from generate_series(1,2);
+select public.drawer_entry(current_setting('test.store')::uuid,'fc000000-0000-4000-8000-000000000503','close',90000,
+ 'fc000000-0000-4000-8000-000000000501');
+select public.validation_assert((public.drawer_report(current_setting('test.store')::uuid,
+ 'fc000000-0000-4000-8000-000000000501')->>'difference')::bigint=0,'duplicate expense');
+select public.validation_assert(not exists(select from public.transaction_status(current_setting('test.store')::uuid,
+ 'fc000000-0000-4000-8000-000000000501')),'missing request');
+savepoint step_up_fixture;
+reset role;
+insert into auth.mfa_factors(user_id,status) values(auth.uid(),'verified');
+set local role authenticated;
+select public.validation_throws(format('select public.drawer_entry(%L,%L,%L,0)',current_setting('test.store'),
+ 'fc000000-0000-4000-8000-000000000504','open'),'42501','deny owner AAL1 after enrollment');
+select set_config('request.jwt.claims','{"aal":"aal2"}',true);
+select public.drawer_entry(current_setting('test.store')::uuid,'fc000000-0000-4000-8000-000000000504','open',0);
+rollback to step_up_fixture;
 select set_config('test.product',public.save_product(current_setting('test.store')::uuid,'Nước staff','Nước','other','lon',
  '[{"key":"base","name":"lon","factor":1,"purchase_price":6000,"sale_price":10000,"can_purchase":true,"can_sell":true}]',0)::text,true);
 select public.receive_stock(current_setting('test.store')::uuid,'fc000000-0000-4000-8000-000000000101',
@@ -26,6 +44,34 @@ select set_config('test.customer',(public.create_customer(current_setting('test.
 select public.create_sale(current_setting('test.store')::uuid,'fc000000-0000-4000-8000-000000000103',
  jsonb_build_array(jsonb_build_object('product_id',current_setting('test.product'),'quantity',3,'unit_key','base')),
  'credit',current_setting('test.customer')::uuid);
+select public.validation_assert(exists(select from public.transaction_status(current_setting('test.store')::uuid,
+ 'fc000000-0000-4000-8000-000000000103') where operation='sale'),'sale reconciliation');
+select public.assign_barcode(current_setting('test.store')::uuid,current_setting('test.product')::uuid,'base','0123456789012');
+select public.validation_assert((public.operating_report(current_setting('test.store')::uuid,
+ (now() at time zone 'Asia/Ho_Chi_Minh')::date)->>'revenue')::bigint=30000,'day revenue');
+savepoint batch_fixture;
+select public.set_batch_expiry(current_setting('test.store')::uuid,(select id from public.product_batches
+ where product_id=current_setting('test.product')::uuid),current_date+3);
+select public.validation_assert((select quantity_remaining from public.expiry_alerts
+ where product_id=current_setting('test.product')::uuid)=7,'batch consumed');
+reset role;
+select public.cancel_sale(current_setting('test.store')::uuid,(select id from public.sales
+ where store_id=current_setting('test.store')::uuid and client_request_id='fc000000-0000-4000-8000-000000000103'),'Batch reversal');
+select public.validation_assert((select quantity_remaining from public.expiry_alerts
+ where product_id=current_setting('test.product')::uuid)=10,'batch restored');
+rollback to batch_fixture;
+savepoint vendor_fixture;
+select set_config('test.vendor',public.save_supplier(current_setting('test.store')::uuid,'Vendor A')::text,true);
+select set_config('test.receipt',(public.receive_stock(current_setting('test.store')::uuid,
+ 'fc000000-0000-4000-8000-000000000601',jsonb_build_array(jsonb_build_object('product_id',
+ current_setting('test.product'),'quantity',1,'unit_key','base','unit_cost',6000)),null,current_setting('test.vendor')::uuid)->>'receipt_id'),true);
+select public.supplier_entry(current_setting('test.store')::uuid,'fc000000-0000-4000-8000-000000000602',
+ current_setting('test.receipt')::uuid,'credit',5000);
+select public.validation_assert(public.supplier_entry(current_setting('test.store')::uuid,
+ 'fc000000-0000-4000-8000-000000000603',current_setting('test.receipt')::uuid,'payment',2000)=3000,'supplier retry')
+ from generate_series(1,2);
+select public.validation_assert((select outstanding from public.supplier_balances where receipt_id=current_setting('test.receipt')::uuid)=3000,'supplier due');
+rollback to vendor_fixture;
 select public.save_store_staff(current_setting('test.store')::uuid,'fc000000-0000-4000-8000-000000000104','new-staff@example.invalid');
 select public.validation_assert((public.save_store_staff(current_setting('test.store')::uuid,
  'fc000000-0000-4000-8000-000000000104','new-staff@example.invalid')->>'duplicate')::boolean,'staff add retry creates one member');
@@ -41,6 +87,11 @@ select public.validation_throws(format($q$select public.save_store_staff(%L,'fc0
  'fc000000-0000-4000-8000-000000000001',1)$q$,current_setting('test.store')),'P0001','staff management cannot remove owner');
 
 select set_config('request.jwt.claim.sub','fc000000-0000-4000-8000-000000000002',true);
+select public.validation_throws(format('select public.operating_report(%L,current_date)',current_setting('test.store')),
+ '42501','staff cannot read profit');
+select public.validation_assert(not exists(select from public.drawer_events),'drawer private');
+select public.validation_assert(not exists(select from public.transaction_status(current_setting('test.store')::uuid,
+ 'fc000000-0000-4000-8000-000000000103')),'staff cannot see owner transaction status');
 select public.validation_assert(public.can_store_operation(current_setting('test.store')::uuid,'sell'),'new staff can sell cash');
 select public.validation_assert(not public.can_store_operation(current_setting('test.store')::uuid,'receive_stock'),'new staff does not get stock permission by default');
 select public.validation_assert(not public.can_store_operation(current_setting('test.store')::uuid,'manage_debt'),'new staff does not get debt permission by default');

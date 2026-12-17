@@ -33,7 +33,7 @@ export function RevenuePage() {
             .then(value => { if (active && useAccountStore.getState().user === user) setRemoteState({ user, storeId: store.id, revision: reportKey, value, error: '' }); })
             .catch(() => { if (active && useAccountStore.getState().user === user) setRemoteState({ user, storeId: store.id, revision: reportKey, value: null, error: 'Chưa tải được báo cáo từ DB. Vui lòng thử lại.' }); });
         return () => { active = false; };
-    }, [dataMode, store?.id, store?.role, days, reportKey, user]);
+    }, [dataMode, store?.id, store?.role, days, reportKey, user, entries]);
     const matches = reportScopeMatches(remoteState, { user, storeId: store?.id, role: store?.role, dataMode, revision: reportKey });
     const remote = matches ? remoteState.value : null;
     const remoteError = matches ? remoteState.error : '';

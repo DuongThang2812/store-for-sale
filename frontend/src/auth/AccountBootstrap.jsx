@@ -95,6 +95,21 @@ export function StoreGate() {
     const cloudError = useCloudShopStore(s => s.error);
     const loadCloud = useCloudShopStore(s => s.load);
     useEffect(() => {
+        if (dataMode !== 'supabase' || !store?.id || store.status !== 'active') return;
+        const refresh = () => {
+            const state = useCloudShopStore.getState();
+            if (document.hidden || state.loading || state.storeId !== store.id || state.error) return;
+            if (Object.keys(state.cart).length || Object.values(state.debtCarts).some(cart => Object.keys(cart).length)) return;
+            void loadCloud(store.id, { background: true }).catch(() => {});
+        };
+        window.addEventListener('focus', refresh);
+        window.addEventListener('online', refresh);
+        return () => {
+            window.removeEventListener('focus', refresh);
+            window.removeEventListener('online', refresh);
+        };
+    }, [dataMode, store?.id, store?.status, loadCloud]);
+    useEffect(() => {
         if (store?.id && store.status === 'active' && dataMode === 'supabase' && cloudStoreId !== store.id) {
             void loadCloud(store.id).catch(() => {});
         }

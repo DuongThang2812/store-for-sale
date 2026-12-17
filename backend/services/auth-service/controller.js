@@ -39,12 +39,12 @@ export function registerAuthRoutes(app, security, application) {
                 summary: 'Create shop',
                 description: 'Atomic shop/owner membership creation. No role/userId fields accepted.',
                 body: object({ name: { type: 'string', minLength: 1, maxLength: 120 }, businessType: { type: 'string', enum: ['grocery', 'fruit_shop'] } }),
-                response: { 201: object({ success: { type: 'boolean' }, data: object({ id: uuid }), requestId: { type: 'string' } }) }
+                response: { 201: object({ success: { type: 'boolean' }, data: object({ id: uuid, storeId: uuid }), requestId: { type: 'string' } }) }
             })
         }, async (request, reply) => {
             reply.code(201);
             const id = await application.createStore(request.identity.id, request.body);
-            return { success: true, data: { id }, requestId: request.id };
+            return { success: true, data: { id, storeId: id }, requestId: request.id };
         });
     }
 }

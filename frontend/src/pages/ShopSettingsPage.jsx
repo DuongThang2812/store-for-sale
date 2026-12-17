@@ -1,3 +1,5 @@
+import { OwnerMfa } from './OwnerMfa';
+import { DrawerPanel } from './DrawerPanel';
 import { useEffect, useRef, useState } from 'react';
 import { Check, RefreshCw, Store, UserPlus, Users } from 'lucide-react';
 import { useAccountStore } from '../stores/useAccountStore';
@@ -17,11 +19,14 @@ const command = createCloudCommandRunner({ journal, context: () => {
 
 export function ShopSettingsPage() {
     const store = useAccountStore(state => state.store);
+    const mode = useAccountStore(state => state.dataMode);
     if (store.role !== 'owner') return <p className="info-box">Chỉ chủ tiệm được quản lý cài đặt và nhân viên.</p>;
     return <>
         <PageHeading title="Cài đặt cửa hàng" description="Thông tin cửa hàng và quyền làm việc của từng nhân viên."/>
         <StaggerContainer className="backup-grid">
             <StoreDetails key={store.id} store={store}/>
+            {mode === 'supabase' && <DrawerPanel key={'drawer-'+store.id} storeId={store.id} command={command}/>}
+            {mode === 'supabase' && <OwnerMfa/>}
             <StaffList key={store.id} store={store}/>
         </StaggerContainer>
     </>;

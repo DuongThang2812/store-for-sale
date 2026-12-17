@@ -10,14 +10,19 @@ async function loadSupabaseFactory() {
   return mod.createClient;
 }
 
-const url = (typeof Deno !== 'undefined' ? Deno?.env?.get('SUPABASE_URL') : null) || process?.env?.SUPABASE_URL;
-const publicKey = (typeof Deno !== 'undefined' ? (Deno?.env?.get('SUPABASE_PUBLISHABLE_KEY') || Deno?.env?.get('SUPABASE_ANON_KEY')) : null) || process?.env?.SUPABASE_ANON_KEY;
-const serviceKey = (typeof Deno !== 'undefined' ? Deno?.env?.get('SUPABASE_SERVICE_ROLE_KEY') : null) || process?.env?.SUPABASE_SERVICE_ROLE_KEY;
+const operations = new Set([
+  'create_sale_reviewed', 'receive_stock', 'record_debt_payment', 'adjust_stock',
+  'record_inventory_count_reviewed', 'transaction_status', 'supplier_entry', 'operating_report', 'assign_barcode', 'set_batch_expiry', 'drawer_entry', 'drawer_report'
+]);
+
+const url = globalThis.Deno?.env.get('SUPABASE_URL') || globalThis.process?.env?.SUPABASE_URL;
+const publicKey = (typeof Deno !== 'undefined' ? (Deno?.env?.get('SUPABASE_PUBLISHABLE_KEY') || Deno?.env?.get('SUPABASE_ANON_KEY')) : null) || globalThis.process?.env?.SUPABASE_ANON_KEY;
 
 export function createStoreApiHandler({
   supabaseUrl = url,
   supabaseKey = publicKey,
-  serviceRoleKey = serviceKey,
+  allowedOrigins = (globalThis.Deno?.env.get('STORE_ALLOWED_ORIGINS') ||
+    'https://tap-hoa-bin.pages.dev,http://localhost:5173,http://127.0.0.1:5173').split(',').map(value => value.trim()),
   authClientProvider,
   dbClientProvider,
 } = {}) {
@@ -33,18 +38,21 @@ export function createStoreApiHandler({
     return create(supabaseUrl, supabaseKey, { auth: { persistSession: false, autoRefreshToken: false } });
   };
 
-  const getDbClient = async () => {
-    if (dbClientProvider) return dbClientProvider();
+  const getDbClient = async (token) => {
+    if (dbClientProvider) return dbClientProvider(token);
     const create = await getClientFactory();
-    return create(supabaseUrl, serviceRoleKey || supabaseKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    return create(supabaseUrl, supabaseKey, { global: { headers: { Authorization: `Bearer ${token}` } }, auth: { persistSession: false, autoRefreshToken: false } });
   };
 
   return async function handleRequest(request) {
-    const correlationId = request.headers.get('x-correlation-id') || crypto.randomUUID();
-    const origin = request.headers.get('origin') || '*';
+    const startedAt = performance.now();
+    const supplied = request.headers.get('x-correlation-id');
+    const correlationId = /^[a-f0-9-]{36}$/i.test(supplied || '') ? supplied : crypto.randomUUID();
+    const origin = request.headers.get('origin');
+    if (origin && !allowedOrigins.includes(origin)) return new Response(null, { status: 403 });
 
     const corsHeaders = {
-      'access-control-allow-origin': origin,
+      ...(origin ? { 'access-control-allow-origin': origin } : {}),
       'access-control-allow-headers': 'authorization, x-client-info, apikey, content-type, x-correlation-id, idempotency-key',
       'access-control-allow-methods': 'GET, POST, OPTIONS',
       'access-control-expose-headers': 'x-correlation-id',
@@ -59,6 +67,10 @@ export function createStoreApiHandler({
     }
 
     const jsonResponse = (body, status = 200) => {
+      if (typeof Deno !== 'undefined') {
+        console.info(JSON.stringify({ event: 'store-api', status, requestId: correlationId,
+          durationMs: Math.round(performance.now() - startedAt) }));
+      }
       return new Response(JSON.stringify(body), { status, headers: corsHeaders });
     };
 
@@ -88,10 +100,10 @@ export function createStoreApiHandler({
 
       // 2. Route handling
       const reqUrl = new URL(request.url);
-      const pathname = reqUrl.pathname.replace(/\/functions\/v1\/store-api/, '').replace(/\/api\/v1/, '') || '/';
+      const pathname = reqUrl.pathname.replace(/^(?:\/functions\/v1)?\/store-api/, '').replace(/\/api\/v1/, '') || '/';
 
       if (request.method === 'GET' && (pathname === '/stores' || pathname === '/' || pathname === '')) {
-        const db = await getDbClient();
+        const db = await getDbClient(token);
 
         // 3. Ensure user account is active
         const { data: profile, error: profileErr } = await db
@@ -103,7 +115,7 @@ export function createStoreApiHandler({
         if (profileErr) {
           return errorResponse('CONNECTION_FAILED', 503);
         }
-        if (profile && profile.account_status !== 'active') {
+        if (!profile || profile.account_status !== 'active') {
           return errorResponse('FORBIDDEN', 403);
         }
 
@@ -148,8 +160,9 @@ export function createStoreApiHandler({
         }, 200);
       }
 
-      if (request.method === 'POST' && (pathname === '/stores' || pathname === '/' || pathname === '')) {
-        const db = await getDbClient();
+      const operation = /^\/operations\/([a-z_]+)$/.exec(pathname)?.[1];
+      if (request.method === 'POST' && (operations.has(operation) || pathname === '/stores' || pathname === '/' || pathname === '')) {
+        const db = await getDbClient(token);
 
         // Ensure user account is active
         const { data: profile, error: profileErr } = await db
@@ -159,13 +172,40 @@ export function createStoreApiHandler({
           .maybeSingle();
 
         if (profileErr) return errorResponse('CONNECTION_FAILED', 503);
-        if (profile && profile.account_status !== 'active') return errorResponse('FORBIDDEN', 403);
+        if (!profile || profile.account_status !== 'active') return errorResponse('FORBIDDEN', 403);
 
         let body = {};
         try {
-          body = await request.json();
+          const reader = request.body.getReader();
+          const bytes = new Uint8Array(operation ? 262144 : 4096);
+          let size = 0;
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            if (size + value.length > bytes.length) {
+              await reader.cancel();
+              return errorResponse('VALIDATION_FAILED', 413);
+            }
+            bytes.set(value, size);
+            size += value.length;
+          }
+          body = JSON.parse(new TextDecoder().decode(bytes.subarray(0, size)));
+          if (!operation && typeof body?.name !== 'string') return errorResponse('VALIDATION_FAILED', 400);
         } catch (_) {
           return errorResponse('VALIDATION_FAILED', 400);
+        }
+
+        if (operation) {
+          if (!body || typeof body.p_store_id !== 'string' || Array.isArray(body)) {
+            return errorResponse('VALIDATION_FAILED', 400);
+          }
+          const { data, error } = await db.rpc(operation, body);
+          if (error) {
+            if (error.code === '42501') return errorResponse('FORBIDDEN', 403);
+            if (/^(22|23|P0001)/.test(error.code)) return errorResponse('VALIDATION_FAILED', 400);
+            return errorResponse('CONNECTION_FAILED', 503);
+          }
+          return jsonResponse({ success: true, data, requestId: correlationId });
         }
 
         const name = (body.name || '').trim();
@@ -185,12 +225,13 @@ export function createStoreApiHandler({
         });
 
         if (createErr) {
+          if (createErr.code === 'PT429') return errorResponse('RATE_LIMITED', 429);
           return errorResponse('INTERNAL_ERROR', 500);
         }
 
         return jsonResponse({
           success: true,
-          data: { storeId },
+          data: { storeId, id: storeId },
           requestId: correlationId,
         }, 201);
       }

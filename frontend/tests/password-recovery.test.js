@@ -32,6 +32,11 @@ function createMockAuthClient({ session = null, error = null } = {}) {
                 calls.push(['signOut', opts]);
                 return { error: null };
             },
+            async verifyOtp(payload) {
+                calls.push(['verifyOtp', payload]);
+                if (error) return { data: null, error };
+                return { data: { session: session || { user: { id: 'u1', email: payload.email } } }, error: null };
+            },
         },
     };
 }
@@ -161,8 +166,10 @@ test('updatePassword updates password and rejects weak input', async () => {
     const auth = createAuthService(() => mock);
 
     await auth.updatePassword('NewStrongPass2026');
-    assert.equal(mock.calls.length, 1);
+    assert.equal(mock.calls.length, 3);
     assert.deepEqual(mock.calls[0], ['updateUser', { password: 'NewStrongPass2026' }]);
+    assert.deepEqual(mock.calls[1], ['signOut', { scope: 'others' }]);
+    assert.deepEqual(mock.calls[2], ['signOut', { scope: 'local' }]);
 
     await assert.rejects(() => auth.updatePassword('weak'), /8/);
 });
@@ -190,4 +197,72 @@ test('rate limit and expired token errors are properly formatted and never leak 
     assert.equal(params.get('error_code'), 'otp_expired');
     assert.equal(params.get('error'), 'access_denied');
 });
+
+test('verifyRecoveryOtp forwards string token preserving leading zero', async () => {
+    const mock = createMockAuthClient();
+    const auth = createAuthService(() => mock);
+
+    const session = await auth.verifyRecoveryOtp('Owner@taphoabin.vn', '01234567');
+    assert.equal(mock.calls.length, 1);
+    const [method, payload] = mock.calls[0];
+    assert.equal(method, 'verifyOtp');
+    assert.equal(payload.email, 'owner@taphoabin.vn');
+    assert.equal(payload.token, '01234567'); // Must be string '01234567', not parsed number 1234567
+    assert.equal(payload.type, 'recovery');
+    assert.equal(session.user.email, 'owner@taphoabin.vn');
+});
+
+test('verifyRecoveryOtp validates email and token format before calling Supabase', async () => {
+    const mock = createMockAuthClient();
+    const auth = createAuthService(() => mock);
+
+    await assert.rejects(() => auth.verifyRecoveryOtp('', '01234567'), /Email/);
+    await assert.rejects(() => auth.verifyRecoveryOtp('invalid-email', '01234567'), /Email không hợp lệ/);
+    await assert.rejects(() => auth.verifyRecoveryOtp('user@test.com', ''), /nhập mã xác nhận/);
+    await assert.rejects(() => auth.verifyRecoveryOtp('user@test.com', '123'), /6–8 chữ số/);
+    await assert.rejects(() => auth.verifyRecoveryOtp('user@test.com', '12345678901'), /6–8 chữ số/);
+    assert.equal(mock.calls.length, 0);
+});
+
+test('verifyRecoveryOtp supports captchaToken option', async () => {
+    const mock = createMockAuthClient();
+    const auth = createAuthService(() => mock);
+
+    await auth.verifyRecoveryOtp('user@example.com', '87654321', { captchaToken: 'captcha-token-abc' });
+    assert.equal(mock.calls.length, 1);
+    const [, payload] = mock.calls[0];
+    assert.deepEqual(payload.options, { captchaToken: 'captcha-token-abc' });
+});
+
+test('updatePassword revokes existing sessions and clears local session', async () => {
+    const mock = createMockAuthClient();
+    const auth = createAuthService(() => mock);
+
+    await auth.updatePassword('ValidPass2026!');
+    // calls should have updateUser, signOut(scope: others), signOut(scope: local)
+    const methods = mock.calls.map(c => c[0]);
+    assert.deepEqual(methods, ['updateUser', 'signOut', 'signOut']);
+    assert.deepEqual(mock.calls[1], ['signOut', { scope: 'others' }]);
+    assert.deepEqual(mock.calls[2], ['signOut', { scope: 'local' }]);
+});
+
+test('accountErrorMessage handles OTP specific errors in Vietnamese', () => {
+    assert.equal(
+        accountErrorMessage(new Error('Token has expired or is invalid'), 'verify-otp'),
+        'Mã xác nhận không đúng, đã hết hạn hoặc đã được sử dụng. Vui lòng kiểm tra lại hoặc yêu cầu mã mới.'
+    );
+    assert.equal(
+        accountErrorMessage(new Error('token has expired'), 'verify-otp'),
+        'Mã xác nhận đã hết hạn (sau 10 phút). Vui lòng yêu cầu mã mới.'
+    );
+    assert.equal(
+        accountErrorMessage({ status: 429, message: 'over_email_send_rate_limit' }, 'verify-otp'),
+        'Bạn đã yêu cầu gửi email quá nhiều lần. Vì lý do an toàn, vui lòng chờ 1–2 phút rồi thử lại.'
+    );
+    assert.equal(
+        accountErrorMessage(new Error('For security purposes, you can only request this once every 60 seconds'), 'verify-otp'),
+        'Vui lòng chờ ít nhất 60 giây trước khi yêu cầu gửi lại mã mới.'
+    );
+});
+
 

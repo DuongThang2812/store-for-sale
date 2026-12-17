@@ -52,20 +52,61 @@ export function createAuthService(clientProvider = getSupabaseClient) {
         async refreshSession() {
             return (await unwrap(auth().refreshSession())).session;
         },
+        async revokeOtherSessions() {
+            await unwrap(auth().signOut({ scope: 'others' }));
+        },
         async signOut() {
             // Ends this browser session; local business data is cleared from memory separately.
             await unwrap(auth().signOut({ scope: 'local' }));
         },
-        async requestPasswordReset(email, redirectTo) {
+        async requestPasswordReset(email, optionsOrRedirectTo) {
             const normalized = requiredText(email, 'Email').toLowerCase();
             if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) throw new Error('Email không hợp lệ.');
             const origin = typeof window !== 'undefined' && window.location?.origin ? window.location.origin : '';
-            const targetRedirectTo = redirectTo || (origin ? `${origin}/reset-password` : undefined);
-            const options = targetRedirectTo ? { redirectTo: targetRedirectTo } : undefined;
-            await unwrap(auth().resetPasswordForEmail(normalized, options));
+            const opts = typeof optionsOrRedirectTo === 'string'
+                ? { redirectTo: optionsOrRedirectTo }
+                : (optionsOrRedirectTo || {});
+            const targetRedirectTo = opts.redirectTo || (origin ? `${origin}/reset-password` : undefined);
+            const callOptions = {};
+            if (targetRedirectTo) callOptions.redirectTo = targetRedirectTo;
+            if (opts.captchaToken) callOptions.captchaToken = opts.captchaToken;
+            await unwrap(auth().resetPasswordForEmail(
+                normalized,
+                Object.keys(callOptions).length ? callOptions : undefined
+            ));
+        },
+        async verifyRecoveryOtp(email, token, options = {}) {
+            const normalizedEmail = requiredText(email, 'Email').toLowerCase();
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) throw new Error('Email không hợp lệ.');
+            const normalizedToken = String(token ?? '').trim();
+            if (!normalizedToken) throw new Error('Vui lòng nhập mã xác nhận OTP.');
+            if (normalizedToken.length < 6 || normalizedToken.length > 10) {
+                throw new Error('Mã xác nhận OTP phải gồm 6–8 chữ số.');
+            }
+            const verifyPayload = {
+                email: normalizedEmail,
+                token: normalizedToken,
+                type: 'recovery',
+            };
+            if (options.captchaToken) {
+                verifyPayload.options = { captchaToken: options.captchaToken };
+            }
+            const { data, error } = await auth().verifyOtp(verifyPayload);
+            if (error) throw error;
+            return data.session;
         },
         async updatePassword(password) {
             await unwrap(auth().updateUser({ password: validateNewPassword(password) }));
+            try {
+                await auth().signOut({ scope: 'others' });
+            } catch {
+                // Fallback for providers/environments where others scope is not supported
+            }
+            try {
+                await auth().signOut({ scope: 'local' });
+            } catch {
+                // Fallback
+            }
         },
         onAuthStateChange(callback) {
             // Keep the callback synchronous: enqueue further Supabase work outside it.

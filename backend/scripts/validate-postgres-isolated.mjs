@@ -8,13 +8,13 @@ import { validateConcurrency } from './validate-postgres-concurrency.mjs';
 
 const root = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const bin = process.env.PG_BIN || 'C:/Program Files/PostgreSQL/18/bin';
-if (!existsSync(join(bin, 'initdb.exe'))) throw new Error('Set PG_BIN to an installed PostgreSQL bin directory.');
+if (!existsSync(join(bin, process.platform === 'win32' ? 'initdb.exe' : 'initdb'))) throw new Error('Set PG_BIN to an installed PostgreSQL bin directory.');
 const workspace = mkdtempSync(join(tmpdir(), 'taphoa-sql-validation-'));
 const data = join(workspace, 'data');
 const port = process.env.PG_VALIDATION_PORT || '55438';
 if (!/^\d{4,5}$/.test(port)) throw new Error('Invalid validation port.');
 function run(name, args, input) {
-    const result = spawnSync(join(bin, `${name}.exe`), args, { input, encoding: 'utf8', windowsHide: true,
+    const result = spawnSync(join(bin, process.platform === 'win32' ? `${name}.exe` : name), args, { input, encoding: 'utf8', windowsHide: true,
         timeout: 60000, env: { ...process.env, PGCLIENTENCODING: 'UTF8' },
         ...(name === 'pg_ctl' ? { stdio: 'ignore' } : {}) });
     if (result.error || result.status !== 0) throw new Error(`${name}: ${result.error?.message || result.stderr || result.stdout}`);
@@ -24,7 +24,7 @@ const connection = ['-h', '127.0.0.1', '-p', port, '-U', 'postgres', '-d', 'post
 let running = false;
 function cleanDataDirectory() {
     const expected = join(resolve(workspace), 'data');
-    if (resolve(data) !== expected || !resolve(workspace).startsWith(resolve(tmpdir()) + '\\taphoa-sql-validation-')) {
+    if (resolve(data) !== expected || !resolve(workspace).startsWith(join(resolve(tmpdir()), 'taphoa-sql-validation-'))) {
         throw new Error('Refusing cleanup outside the isolated validation directory.');
     }
     rmSync(expected, { recursive: true, force: true });
@@ -40,6 +40,7 @@ try {
       create schema extensions;
       create schema auth;
       create table auth.users(id uuid primary key, email text, raw_user_meta_data jsonb default '{}', created_at timestamptz default now());
+      create table auth.mfa_factors(user_id uuid, status text);
       create function auth.uid() returns uuid language sql stable as $$
         select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid;
       $$;
@@ -77,6 +78,19 @@ try {
     const staffOutput = run('psql', [...connection, '-f', join(root, 'backend/tests/staff_settings_isolated.sql')]);
     writeFileSync(join(workspace, 'staff-settings-assertions.log'), staffOutput);
     await validateConcurrency({ bin, connection, run });
+    // Exercise backup and restore on synthetic data only, never a linked Supabase project.
+    const archive = join(workspace, 'fixture.dump');
+    const restored = connection.map((arg,i) => connection[i-1] === '-d' ? 'restore_test' : arg);
+    const totals = `select count(*), coalesce(sum(total_amount),0),
+        (select sum(stock_base) from public.products), (select sum(current_debt) from public.customers)
+        from public.sales`;
+    const before = run('psql', [...connection,'-Atc',totals]);
+    if (!Number(before.split('|')[0])) throw new Error('Restore drill needs sales fixtures');
+    run('pg_dump', [...connection.slice(0,8),'-Fc','-f',archive]);
+    run('psql', [...connection,'-c','create database restore_test template template0']);
+    run('pg_restore', [...restored.slice(0,8),'--exit-on-error',archive]);
+    if (before !== run('psql', [...restored,'-Atc',totals])) throw new Error('Restore totals mismatch');
+    console.log('Restored isolated backup and matched sales, inventory and debt totals.');
     console.log(`${migrations.length} migrations applied to an isolated PostgreSQL cluster. Cloud review assertions passed.`);
     console.log('Auth/HTTP/Edge integration still requires Supabase; auth.uid is mocked in this test.');
 } finally {

@@ -1,3 +1,4 @@
+import { operation } from './operationsApi.js';
 import { getSupabaseClient } from '../lib/supabase.js';
 import { mapStockCommand } from '../mappers/transactionMapper.js';
 import { requireUuid, unwrap } from './serviceUtils.js';
@@ -11,7 +12,7 @@ export function createInventoryService(clientProvider = getSupabaseClient) {
         receiveStock(storeId, command) {
             const params = mapStockCommand(storeId, command);
             if (command.supplierId != null) params.p_supplier_id = requireUuid(command.supplierId, 'Nhà cung cấp');
-            return unwrap(clientProvider().rpc('receive_stock', params));
+            return unwrap(operation(clientProvider(), 'receive_stock', params));
         },
         importCsv(storeId, { requestId, rows, products }) {
             return unwrap(clientProvider().rpc('import_stock_csv', {
@@ -24,7 +25,7 @@ export function createInventoryService(clientProvider = getSupabaseClient) {
             if (typeof quantityBase !== 'number' || !Number.isSafeInteger(quantityBase) || quantityBase === 0) throw new Error('Số lượng điều chỉnh chưa hợp lệ.');
             if (!adjustmentReasons.has(reason)) throw new Error('Lý do điều chỉnh chưa hợp lệ.');
             if (note != null && (typeof note !== 'string' || note.length > 500)) throw new Error('Ghi chú điều chỉnh quá dài.');
-            return unwrap(clientProvider().rpc('adjust_stock', {
+            return unwrap(operation(clientProvider(), 'adjust_stock', {
                 p_store_id: requireUuid(storeId, 'Cửa hàng'),
                 p_product_id: requireUuid(productId, 'Mặt hàng'),
                 p_quantity_base: toSafeInteger(Math.abs(quantityBase), 'Số lượng điều chỉnh', { min: 1 }) * Math.sign(quantityBase),
@@ -49,7 +50,7 @@ export function createInventoryService(clientProvider = getSupabaseClient) {
             if (note != null && (typeof note !== 'string' || note.length > 500)) {
                 throw new Error('Ghi chú kiểm kê quá dài.');
             }
-            return unwrap(clientProvider().rpc('record_inventory_count_reviewed', {
+            return unwrap(operation(clientProvider(), 'record_inventory_count_reviewed', {
                 p_store_id: requireUuid(storeId, 'Cửa hàng'),
                 p_request_id: requireUuid(requestId, 'Mã yêu cầu'),
                 p_items: mapped, p_note: note?.trim() || null,

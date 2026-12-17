@@ -1,3 +1,4 @@
+import { operation } from './operationsApi.js';
 import { getSupabaseClient } from '../lib/supabase.js';
 import { mapSaleCommand } from '../mappers/transactionMapper.js';
 import { requireUuid, unwrap } from './serviceUtils.js';
@@ -12,7 +13,7 @@ export function createSalesService(clientProvider = getSupabaseClient) {
                 if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 1) throw new Error('Phiên bản mặt hàng chưa hợp lệ.');
                 return { ...item, expected_version: expectedVersion };
             });
-            return unwrap(clientProvider().rpc('create_sale_reviewed', params));
+            return unwrap(operation(clientProvider(), 'create_sale_reviewed', params));
         },
         previewCancellation(storeId, saleId) {
             return unwrap(clientProvider().rpc('preview_sale_cancellation', {

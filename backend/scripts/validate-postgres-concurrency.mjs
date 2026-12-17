@@ -27,7 +27,7 @@ export async function validateConcurrency({ bin, connection, run }) {
     sql(`${login} select public.receive_stock('${store}','fb000000-0000-4000-8000-000000000101',
       '[{"product_id":"${product}","unit_key":"base","quantity":5,"unit_cost":6000}]');`);
     function connectionTask(text, { keepOpen = false, onOutput = () => {} } = {}) {
-        const child = spawn(join(bin, 'psql.exe'), [...connection, '-Atq'], { windowsHide: true,
+        const child = spawn(join(bin, process.platform === 'win32' ? 'psql.exe' : 'psql'), [...connection, '-Atq'], { windowsHide: true,
             env: { ...process.env, PGCLIENTENCODING: 'UTF8' } });
         const done = new Promise(resolve => {
             let output = '', error = '';

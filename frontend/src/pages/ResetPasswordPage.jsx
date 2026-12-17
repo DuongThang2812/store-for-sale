@@ -1,26 +1,51 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Store, ArrowRight, Eye, EyeOff, KeyRound, AlertTriangle, CheckCircle2, RefreshCw } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { Store, ArrowRight, Eye, EyeOff, KeyRound, AlertTriangle, CheckCircle2, RefreshCw, ShieldCheck } from 'lucide-react';
 import { motion } from 'motion/react';
 import { authService } from '../services/authService.js';
 import { accountErrorMessage } from '../services/authMessages.js';
 import { accountSession } from '../services/accountSession.js';
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
 import { validateNewPassword } from '../services/passwordPolicy.js';
+import { OTP_CONFIG } from '../config/authRecoveryConfig.js';
 
 export function ResetPasswordPage() {
     useDocumentTitle();
-    const [status, setStatus] = useState('checking'); // 'checking' | 'ready' | 'expired' | 'success'
+    const [searchParams] = useSearchParams();
+
+    // States: 'checking' | 'otp_entry' | 'ready' | 'expired' | 'success'
+    const [status, setStatus] = useState('checking');
+    const [recoveryVerified, setRecoveryVerified] = useState(false);
+    const [recoveryEmail, setRecoveryEmail] = useState(searchParams.get('email') || '');
+
+    // OTP form states
+    const [otpEmail, setOtpEmail] = useState(searchParams.get('email') || '');
+    const [otpCode, setOtpCode] = useState('');
+    const [otpBusy, setOtpBusy] = useState(false);
+    const [otpMessage, setOtpMessage] = useState('');
+    const [resendCooldown, setResendCooldown] = useState(0);
+
+    // Password reset form states
     const [password, setPassword] = useState('');
     const [repeat, setRepeat] = useState('');
     const [show, setShow] = useState(false);
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState('');
 
+    // Handle resend cooldown countdown
+    useEffect(() => {
+        if (resendCooldown <= 0) return;
+        const timer = setInterval(() => {
+            setResendCooldown(prev => (prev <= 1 ? 0 : prev - 1));
+        }, 1000);
+        return () => clearInterval(timer);
+    }, [resendCooldown]);
+
+    // Handle initial link verification or fallback to OTP entry
     useEffect(() => {
         let active = true;
 
-        async function verifyRecoverySession() {
+        async function verifyLinkOrRouteToOtp() {
             if (typeof window === 'undefined') return;
 
             const queryParams = new URLSearchParams(window.location.search);
@@ -38,9 +63,18 @@ export function ResetPasswordPage() {
                 return;
             }
 
+            const isExplicitOtpMode = queryParams.get('mode') === 'otp';
             const code = queryParams.get('code');
+            const type = queryParams.get('type') || hashParams.get('type');
+            const hasRecoverySignal = type === 'recovery' || Boolean(code);
 
-            // Wait for Supabase to initialize and process the code / token
+            // If user explicitly navigated to OTP mode or there are NO recovery parameters in URL
+            if (isExplicitOtpMode || !hasRecoverySignal) {
+                if (active) setStatus('otp_entry');
+                return;
+            }
+
+            // Link recovery flow: exchange code or check session
             let session = await authService.getSession();
             if (!active) return;
 
@@ -58,13 +92,19 @@ export function ResetPasswordPage() {
             }
 
             if (session?.user) {
-                if (active) setStatus('ready');
+                if (active) {
+                    setRecoveryVerified(true);
+                    setRecoveryEmail(session.user.email || '');
+                    setStatus('ready');
+                }
             } else {
                 // Brief grace period for hash session processing
                 await new Promise(resolve => setTimeout(resolve, 500));
                 session = await authService.getSession();
                 if (!active) return;
                 if (session?.user) {
+                    setRecoveryVerified(true);
+                    setRecoveryEmail(session.user.email || '');
                     setStatus('ready');
                 } else {
                     setStatus('expired');
@@ -74,12 +114,14 @@ export function ResetPasswordPage() {
 
         const unsubscribe = authService.onAuthStateChange((event, session) => {
             if (!active) return;
-            if (event === 'PASSWORD_RECOVERY' || (event === 'SIGNED_IN' && session?.user)) {
+            if (event === 'PASSWORD_RECOVERY') {
+                setRecoveryVerified(true);
+                if (session?.user?.email) setRecoveryEmail(session.user.email);
                 setStatus('ready');
             }
         });
 
-        void verifyRecoverySession();
+        void verifyLinkOrRouteToOtp();
 
         return () => {
             active = false;
@@ -87,9 +129,81 @@ export function ResetPasswordPage() {
         };
     }, []);
 
-    async function submit(event) {
+    // Submit OTP verification
+    async function submitOtp(event) {
+        event.preventDefault();
+        if (otpBusy) return;
+
+        const normalizedEmail = otpEmail.trim().toLowerCase();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+            setOtpMessage('Vui lòng nhập địa chỉ email hợp lệ.');
+            return;
+        }
+
+        const token = String(otpCode ?? '').trim();
+        if (!token) {
+            setOtpMessage('Vui lòng nhập mã xác nhận OTP.');
+            return;
+        }
+        if (token.length < 6 || token.length > 10) {
+            setOtpMessage('Mã xác nhận OTP phải gồm 6–8 chữ số.');
+            return;
+        }
+
+        setOtpBusy(true);
+        setOtpMessage('');
+
+        try {
+            const session = await authService.verifyRecoveryOtp(normalizedEmail, token);
+            // Verify that the resulting session belongs to the requested email
+            const sessionEmail = session?.user?.email?.toLowerCase();
+            if (sessionEmail && sessionEmail !== normalizedEmail) {
+                throw new Error('Phiên xác thực không khớp với email yêu cầu.');
+            }
+            setRecoveryVerified(true);
+            setRecoveryEmail(normalizedEmail);
+            setStatus('ready');
+        } catch (error) {
+            setOtpMessage(accountErrorMessage(error, 'verify-otp'));
+        } finally {
+            setOtpBusy(false);
+        }
+    }
+
+    // Resend OTP / Link
+    async function handleResendOtp() {
+        if (resendCooldown > 0 || otpBusy) return;
+        const normalizedEmail = otpEmail.trim().toLowerCase();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+            setOtpMessage('Vui lòng nhập địa chỉ email hợp lệ để nhận mã.');
+            return;
+        }
+
+        setOtpBusy(true);
+        setOtpMessage('');
+
+        try {
+            await authService.requestPasswordReset(normalizedEmail, `${window.location.origin}/reset-password?mode=otp`);
+            setResendCooldown(OTP_CONFIG.resendCooldownSeconds);
+            setOtpMessage('Nếu email tồn tại trong hệ thống, mã xác nhận mới đã được gửi.');
+        } catch (error) {
+            setOtpMessage(accountErrorMessage(error, 'reset'));
+        } finally {
+            setOtpBusy(false);
+        }
+    }
+
+    // Submit new password
+    async function submitNewPassword(event) {
         event.preventDefault();
         if (busy) return;
+
+        // Security check: Must have completed recovery verification in this flow
+        if (!recoveryVerified) {
+            setStatus('otp_entry');
+            setMessage('Vui lòng xác thực phiên khôi phục trước khi đổi mật khẩu.');
+            return;
+        }
 
         try {
             validateNewPassword(password);
@@ -112,9 +226,14 @@ export function ResetPasswordPage() {
                 setStatus('expired');
                 return;
             }
+            // Verify email ownership if tracked
+            if (recoveryEmail && session.user.email && session.user.email.toLowerCase() !== recoveryEmail.toLowerCase()) {
+                throw new Error('Phiên xác thực không hợp lệ. Vui lòng thử lại.');
+            }
+
             await authService.updatePassword(password);
-            await authService.signOut();
             accountSession.signedOut();
+            setRecoveryVerified(false);
             setStatus('success');
         } catch (error) {
             const msg = (error?.message || '').toLowerCase();
@@ -145,18 +264,99 @@ export function ResetPasswordPage() {
                     </div>
                 )}
 
+                {status === 'otp_entry' && (
+                    <>
+                        <div className="session-logo-badge" style={{ margin: '0 auto 16px' }}>
+                            <KeyRound size={28} />
+                        </div>
+                        <h1>Xác thực mã OTP</h1>
+                        <p style={{ color: 'var(--color-muted, #64748b)', marginBottom: '20px' }}>
+                            Nhập địa chỉ email và mã xác nhận 8 chữ số được gửi tới hòm thư của bạn. Mã có hiệu lực trong 10 phút.
+                        </p>
+
+                        <form onSubmit={submitOtp}>
+                            <label className="field">
+                                <span>Email tài khoản</span>
+                                <div className="password-field">
+                                    <input
+                                        required
+                                        type="email"
+                                        autoComplete="email"
+                                        value={otpEmail}
+                                        onChange={e => setOtpEmail(e.target.value)}
+                                        placeholder="ten@example.com"
+                                    />
+                                </div>
+                            </label>
+
+                            <label className="field">
+                                <span>Mã xác nhận OTP (8 chữ số)</span>
+                                <div className="password-field">
+                                    <input
+                                        required
+                                        type="text"
+                                        inputMode="numeric"
+                                        autoComplete="one-time-code"
+                                        value={otpCode}
+                                        onChange={e => setOtpCode(e.target.value)}
+                                        placeholder="Ví dụ: 01234567"
+                                        maxLength={10}
+                                    />
+                                </div>
+                            </label>
+
+                            {otpMessage && (
+                                <p className={otpMessage.includes('mới đã được gửi') ? 'hint' : 'error'} role="alert" style={{ marginTop: '8px' }}>
+                                    {otpMessage}
+                                </p>
+                            )}
+
+                            <button className="button primary full" disabled={otpBusy} style={{ marginTop: '16px' }}>
+                                {otpBusy ? 'Đang xác thực…' : 'Xác thực mã OTP'} <ArrowRight size={18} />
+                            </button>
+
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '16px' }}>
+                                <button
+                                    type="button"
+                                    className="text-link"
+                                    disabled={resendCooldown > 0 || otpBusy}
+                                    onClick={handleResendOtp}
+                                    style={{ fontSize: '13px', background: 'none', border: 'none', cursor: resendCooldown > 0 ? 'default' : 'pointer' }}
+                                >
+                                    {resendCooldown > 0 ? `Gửi lại mã sau ${resendCooldown}s` : 'Gửi lại mã OTP'}
+                                </button>
+                                <Link to="/login" className="text-link" style={{ fontSize: '13px' }}>
+                                    Quay lại đăng nhập
+                                </Link>
+                            </div>
+                        </form>
+                    </>
+                )}
+
                 {status === 'expired' && (
                     <div style={{ textAlign: 'center' }}>
                         <div className="session-logo-badge" style={{ background: '#fef2f2', color: '#dc2626', margin: '0 auto 16px' }}>
                             <AlertTriangle size={32} />
                         </div>
-                        <h1>Liên kết đã hết hạn</h1>
+                        <h1>Liên kết hoặc mã đã hết hạn</h1>
                         <p style={{ color: 'var(--color-muted, #64748b)', margin: '12px 0 24px', lineHeight: 1.5 }}>
-                            Liên kết đặt lại mật khẩu này đã hết hạn, đã qua sử dụng hoặc không hợp lệ. Vui lòng gửi yêu cầu mới để nhận email hướng dẫn.
+                            Liên kết hoặc mã xác thực này đã hết hạn, đã qua sử dụng hoặc không hợp lệ. Vui lòng gửi yêu cầu mới để nhận email hướng dẫn.
                         </p>
-                        <Link to="/login?mode=forgot" className="button primary full">
-                            Yêu cầu liên kết mới <ArrowRight size={18} />
-                        </Link>
+                        <div style={{ display: 'flex', gap: '12px', flexDirection: 'column' }}>
+                            <button
+                                type="button"
+                                className="button primary full"
+                                onClick={() => {
+                                    setStatus('otp_entry');
+                                    setOtpMessage('');
+                                }}
+                            >
+                                <KeyRound size={18} /> Nhập mã xác nhận OTP
+                            </button>
+                            <Link to="/login?mode=forgot" className="button secondary full">
+                                Yêu cầu liên kết mới <ArrowRight size={18} />
+                            </Link>
+                        </div>
                         <div style={{ marginTop: '16px' }}>
                             <Link to="/login" className="text-link" style={{ fontSize: '14px' }}>
                                 Quay lại trang đăng nhập
@@ -172,7 +372,7 @@ export function ResetPasswordPage() {
                         </div>
                         <h1>Đặt lại mật khẩu thành công!</h1>
                         <p style={{ color: 'var(--color-muted, #64748b)', margin: '12px 0 24px', lineHeight: 1.5 }}>
-                            Mật khẩu của bạn đã được cập nhật thành công. Hãy dùng mật khẩu mới để đăng nhập vào cửa hàng.
+                            Mật khẩu của bạn đã được cập nhật thành công. Vui lòng đăng nhập lại bằng mật khẩu mới để tiếp tục.
                         </p>
                         <Link to="/login" className="button primary full">
                             Đăng nhập ngay <ArrowRight size={18} />
@@ -182,13 +382,18 @@ export function ResetPasswordPage() {
 
                 {status === 'ready' && (
                     <>
-                        <div className="session-logo-badge">
-                            <KeyRound size={30} />
+                        <div className="session-logo-badge" style={{ margin: '0 auto 16px' }}>
+                            <ShieldCheck size={28} />
                         </div>
                         <h1>Đặt mật khẩu mới</h1>
-                        <p>Mật khẩu mới cần 8–72 byte, có chữ và số.</p>
+                        <p style={{ color: 'var(--color-muted, #64748b)', marginBottom: '8px' }}>
+                            {recoveryEmail ? `Tài khoản: ${recoveryEmail}` : 'Nhập mật khẩu mới cho tài khoản của bạn.'}
+                        </p>
+                        <p style={{ fontSize: '13px', color: 'var(--color-muted, #64748b)', marginBottom: '16px' }}>
+                            Mật khẩu cần 8–72 ký tự, gồm cả chữ và số.
+                        </p>
 
-                        <form onSubmit={submit}>
+                        <form onSubmit={submitNewPassword}>
                             <label className="field">
                                 <span>Mật khẩu mới</span>
                                 <div className="password-field">

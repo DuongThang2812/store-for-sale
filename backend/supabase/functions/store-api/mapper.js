@@ -11,7 +11,7 @@ export function mapStoreDto(row) {
     timezone: row.timezone || 'Asia/Ho_Chi_Minh',
     currency: row.currency || 'VND',
     status: row.status || 'active',
-    role: row.role || 'owner',
+    role: row.role || 'staff',
     permissions: {
       canSell: Boolean(row.canSell ?? (row.can_sell !== undefined ? row.can_sell : row.role === 'owner')),
       canReceiveStock: Boolean(row.canReceiveStock ?? (row.can_receive_stock !== undefined ? row.can_receive_stock : row.role === 'owner')),
