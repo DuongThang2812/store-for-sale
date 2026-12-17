@@ -7,7 +7,6 @@ class SplashScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       body: SafeArea(
         child: Center(
           child: Column(
@@ -35,18 +34,17 @@ class SplashScreen extends StatelessWidget {
               ),
               const SizedBox(height: 20),
               const Text(
-                'TẠP HÓA BIN',
+                'BIN POS',
                 style: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 1.2,
-                  color: Color(0xFF0F172A),
                 ),
               ),
               const SizedBox(height: 6),
               const Text(
                 'Quản lý bán lẻ & kiểm kho thông minh',
-                style: TextStyle(fontSize: 14, color: Color(0xFF64748B)),
+                style: TextStyle(fontSize: 14),
               ),
               const SizedBox(height: 36),
               const SizedBox(
@@ -60,7 +58,7 @@ class SplashScreen extends StatelessWidget {
               const SizedBox(height: 16),
               const Text(
                 'Đang kiểm tra phiên làm việc...',
-                style: TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                style: TextStyle(fontSize: 13),
               ),
             ],
           ),

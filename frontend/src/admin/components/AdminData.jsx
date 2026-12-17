@@ -4,7 +4,7 @@ import { adminInteger, statusLabel } from '../domain/display.js';
 import { StaggerItem } from '../../components/motion/MotionPrimitives.jsx';
 
 export function DataState({ state, children }) {
-    if (state.loading) return <div className="admin-panel" role="status">Đang tải dữ liệu thật từ hệ thống…</div>;
+    if (state.loading) return <div className="admin-panel" role="status">Đang tải thông tin quản trị…</div>;
     if (state.error) return <div className="admin-panel"><p className="error" role="alert">{state.error}</p><button className="button secondary" onClick={state.reload}>Thử lại</button></div>;
     return children(state.data);
 }
@@ -13,16 +13,16 @@ export function Heading({ title, text, back }) {
 }
 export function Pager({ offset, limit, total, onChange }) {
     if (!total && !offset) return null;
-    return <div className="admin-pager"><span>{offset < total ? `${adminInteger(offset + 1)}–${adminInteger(Math.min(offset + limit, total))} / ${adminInteger(total)}` : 'Không còn dòng ở trang này.'}</span>
+    return <div className="admin-pager" role="navigation" aria-label="Phân trang"><span role="status" aria-atomic="true">{offset < total ? `${adminInteger(offset + 1)}–${adminInteger(Math.min(offset + limit, total))} / ${adminInteger(total)}` : 'Không còn dòng ở trang này.'}</span>
         <button className="button secondary" disabled={offset === 0} onClick={() => onChange(Math.max(0, offset - limit))}>Trước</button>
         <button className="button secondary" disabled={offset + limit >= total} onClick={() => onChange(offset + limit)}>Sau</button></div>;
 }
 export function Metric({ label, value }) { return <StaggerItem as="article" className="admin-metric panel"><span>{label}</span><strong>{adminInteger(value)}</strong></StaggerItem>; }
 export function StatusBadge({ value }) { return <span className={`admin-status ${value}`}>{statusLabel(value)}</span>; }
 export function AdminTable({ rows, columns, emptyText = 'Không có dữ liệu phù hợp.' }) {
-    return <div className="admin-table-wrap panel"><table><thead><tr>{columns.map(column => <th key={column.key} scope="col">{column.label}</th>)}</tr></thead>
+    return <div className="admin-table-wrap panel" tabIndex={0} role="region" aria-label="Bảng kết quả, cuộn ngang để xem các cột"><table><thead><tr>{columns.map(column => <th key={column.key} scope="col">{column.label}</th>)}</tr></thead>
         <tbody>{rows.map(row => <tr key={row.id}>{columns.map(column => <td key={column.key}>{column.render ? column.render(row) : row[column.key]}</td>)}</tr>)}</tbody></table>
-        {!rows.length && <p className="admin-empty">{emptyText}</p>}</div>;
+        {!rows.length && <p className="admin-empty" role="status">{emptyText}</p>}</div>;
 }
 export function AdminFilterBar({ resource, filters, onReload }) {
     const { draft, update } = filters;

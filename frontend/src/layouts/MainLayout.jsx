@@ -35,6 +35,9 @@ export function MainLayout() {
     const customers = useActiveShopStore(s => s.customers);
 
     useLayoutEffect(() => {
+        if (!document.activeElement?.matches('input, textarea, select')) {
+            document.getElementById('main-content')?.focus({ preventScroll: true });
+        }
         window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     }, [location.pathname]);
 
@@ -151,7 +154,7 @@ export function MainLayout() {
                     <Link to="/account"><ShieldCheck size={16}/> Sao lưu</Link>
                 </div>
 
-                <main id="main-content" className="main-content">
+                <main tabIndex={-1} id="main-content" className="main-content">
                     <PageErrorBoundary key={location.pathname}>
                         <Suspense fallback={<PageLoading/>}>
                             <PageTransition routeKey={location.pathname}>

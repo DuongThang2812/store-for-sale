@@ -63,6 +63,20 @@ class SimpleAuthRepo implements AuthRepository {
   @override
   Future<void> signOut() async {}
   @override
+  Future<void> sendPasswordResetEmail(
+    String email, {
+    String? redirectTo,
+    String? captchaToken,
+  }) async {}
+  @override
+  Future<AuthUser?> verifyRecoveryOtp(
+    String email,
+    String token, {
+    String? captchaToken,
+  }) async => null;
+  @override
+  Future<void> updatePassword(String newPassword) async {}
+  @override
   void dispose() {}
 }
 
@@ -161,7 +175,7 @@ void main() {
       );
 
       expect(find.byType(LoginScreen), findsOneWidget);
-      expect(find.text('TẠP HÓA BIN'), findsOneWidget);
+      expect(find.text('BIN POS'), findsOneWidget);
     });
 
     testWidgets('renders StoreSelectScreen when status is signedInNeedsStore', (
@@ -189,6 +203,12 @@ void main() {
         config: config,
         initialStatus: AuthStatus.ready,
       );
+      await authCtrl.onStoreSelected(StoreDto.fromJson({
+        'id': 'test-store',
+        'name': 'BIN',
+        'role': 'owner',
+        'businessType': 'grocery',
+      }));
 
       await tester.pumpWidget(
         createWidgetUnderTest(authCtrl, storeCtrl, authRepo),

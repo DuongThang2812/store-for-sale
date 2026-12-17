@@ -10,6 +10,14 @@ function compact(amount) {
 }
 
 export const RevenueChart = memo(function RevenueChart({ rows, metric, selectedKey, onSelect }) {
+    function moveDay(event, index) {
+        const target = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: rows.length - 1 }[event.key];
+        if (!Number.isInteger(target) || event.altKey || event.ctrlKey || event.metaKey) return;
+        event.preventDefault();
+        const next = Math.max(0, Math.min(target, rows.length - 1));
+        event.currentTarget.parentElement.children[next].focus();
+        onSelect(rows[next].key);
+    }
     const { top, bottom, range, zero } = useMemo(() => {
         const top = Math.ceil(Math.max(1, ...rows.flatMap(row => [row.revenue, row.received])) / 5) * 5;
         const bottom = Math.floor(Math.min(0, ...rows.flatMap(row => [row.revenue, row.received])) / 5) * 5;
@@ -23,9 +31,11 @@ export const RevenueChart = memo(function RevenueChart({ rows, metric, selectedK
             </div>
             <div className="chart-scroll">
                 <div className="chart-plot" style={{ minWidth: Math.max(440, rows.length * 44) }} role="group" aria-label={`${label} theo ngày`}>
-                    {rows.map(row => (
+                    {rows.map((row, index) => (
                         <button type="button" key={row.key} className={`chart-column ${selectedKey === row.key ? 'selected' : ''}`}
                             aria-pressed={selectedKey === row.key}
+                            tabIndex={selectedKey === row.key ? 0 : -1}
+                            onKeyDown={event => moveDay(event, index)}
                             aria-label={`${dateFormatter.format(row.date)}: ${formatCurrency(row[metric])}`}
                             onClick={() => onSelect(row.key)}>
                             <span className="chart-bar-area" aria-hidden="true">

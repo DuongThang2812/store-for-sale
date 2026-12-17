@@ -1,3 +1,5 @@
+import '../../../core/widgets/counter_layout.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/widgets/app_button.dart';
@@ -7,14 +9,16 @@ import '../../../core/widgets/app_loading_view.dart';
 import '../domain/sales_models.dart';
 import 'pos_controller.dart';
 
-/// Màn hình Bán hàng (POS) & Quản lý Giỏ hàng (Phần 4).
+/// Màn hình Bán hàng & Quản lý Giỏ hàng (Phần 4).
 class PosScreen extends StatefulWidget {
   final PosController posController;
+  final bool canManageDebt;
   final List<CustomerDebtItem> debtors;
 
   const PosScreen({
     super.key,
     required this.posController,
+    this.canManageDebt = false,
     this.debtors = const [],
   });
 
@@ -23,6 +27,7 @@ class PosScreen extends StatefulWidget {
 }
 
 class _PosScreenState extends State<PosScreen> {
+  String? _category;
   final _searchController = TextEditingController();
   Future<List<CustomerDebtItem>>? _debtorsFuture;
 
@@ -64,12 +69,13 @@ class _PosScreenState extends State<PosScreen> {
 
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
       builder: (ctx) {
         return SafeArea(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -80,13 +86,11 @@ class _PosScreenState extends State<PosScreen> {
                   style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF0F172A),
                   ),
                 ),
                 const SizedBox(height: 12),
                 ...product.units.map((unit) {
-                  return ListTile(
-                    contentPadding: EdgeInsets.zero,
+                  return StockTile(
                     leading: const Icon(
                       Icons.sell_outlined,
                       color: Color(0xFF059669),
@@ -136,18 +140,18 @@ class _PosScreenState extends State<PosScreen> {
                   horizontal: 16,
                   vertical: 20,
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                child: ListView(
+                  shrinkWrap: true,
                   children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      runSpacing: 8,
                       children: [
                         Text(
                           'Giỏ hàng (${ctrl.cartCount} món)',
                           style: const TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF0F172A),
                           ),
                         ),
                         if (!ctrl.isCartEmpty)
@@ -167,17 +171,18 @@ class _PosScreenState extends State<PosScreen> {
                     const SizedBox(height: 10),
 
                     if (ctrl.isCartEmpty)
-                      const Expanded(
+                      const SizedBox(
                         child: Center(
                           child: Text(
                             'Giỏ hàng đang trống.\nHãy chọn mặt hàng bên dưới để thêm vào giỏ.',
                             textAlign: TextAlign.center,
-                            style: TextStyle(color: Color(0xFF64748B)),
+                            style: TextStyle(),
                           ),
                         ),
                       )
                     else ...[
-                      Expanded(
+                      SizedBox(
+                        height: MediaQuery.sizeOf(context).height * 0.25,
                         child: ListView.separated(
                           itemCount: ctrl.cart.length,
                           separatorBuilder: (_, _) => const Divider(height: 1),
@@ -187,7 +192,7 @@ class _PosScreenState extends State<PosScreen> {
                               padding: const EdgeInsets.symmetric(
                                 vertical: 8.0,
                               ),
-                              child: Row(
+                              child: CounterRow(
                                 children: [
                                   Expanded(
                                     child: Column(
@@ -203,15 +208,14 @@ class _PosScreenState extends State<PosScreen> {
                                         ),
                                         Text(
                                           '${_formatVnd(item.unit.salePrice)} / ${item.unit.name}',
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            color: Color(0xFF64748B),
-                                          ),
+                                          style: const TextStyle(fontSize: 12),
                                         ),
                                       ],
                                     ),
                                   ),
                                   IconButton(
+                                    tooltip:
+                                        'Giảm số lượng ${item.product.name}, ${item.unit.name}',
                                     icon: const Icon(
                                       Icons.remove_circle_outline,
                                       size: 22,
@@ -233,6 +237,8 @@ class _PosScreenState extends State<PosScreen> {
                                     ),
                                   ),
                                   IconButton(
+                                    tooltip:
+                                        'Tăng số lượng ${item.product.name}, ${item.unit.name}',
                                     icon: const Icon(
                                       Icons.add_circle_outline,
                                       size: 22,
@@ -267,7 +273,8 @@ class _PosScreenState extends State<PosScreen> {
                       const SizedBox(height: 12),
 
                       // Phương thức thanh toán
-                      Row(
+                      Wrap(
+                        runSpacing: 6,
                         children: [
                           const Text(
                             'Hình thức:',
@@ -283,14 +290,15 @@ class _PosScreenState extends State<PosScreen> {
                             },
                           ),
                           const SizedBox(width: 8),
-                          ChoiceChip(
-                            label: const Text('Ghi nợ'),
-                            selected: ctrl.paymentType == 'credit',
-                            onSelected: (_) {
-                              ctrl.setPaymentType('credit');
-                              setSheetState(() {});
-                            },
-                          ),
+                          if (widget.canManageDebt)
+                            ChoiceChip(
+                              label: const Text('Ghi nợ'),
+                              selected: ctrl.paymentType == 'credit',
+                              onSelected: (_) {
+                                ctrl.setPaymentType('credit');
+                                setSheetState(() {});
+                              },
+                            ),
                         ],
                       ),
 
@@ -344,8 +352,9 @@ class _PosScreenState extends State<PosScreen> {
                       ],
 
                       const SizedBox(height: 16),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        runSpacing: 8,
                         children: [
                           const Text(
                             'Tổng tiền ước tính:',
@@ -376,7 +385,6 @@ class _PosScreenState extends State<PosScreen> {
                             Navigator.of(ctx).pop();
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                backgroundColor: const Color(0xFF059669),
                                 content: Text(
                                   'Bán hàng thành công! Tổng tiền server: ${_formatVnd(res.totalAmount)} '
                                   '${res.duplicate ? "(Giao dịch trùng lặp)" : ""}',
@@ -415,9 +423,10 @@ class _PosScreenState extends State<PosScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Bán hàng (POS)'),
+        title: const Text('Bán hàng'),
         actions: [
           IconButton(
+            tooltip: 'Tải lại sản phẩm',
             icon: const Icon(Icons.refresh_rounded),
             onPressed: () => widget.posController.loadProducts(
               query: _searchController.text,
@@ -434,19 +443,22 @@ class _PosScreenState extends State<PosScreen> {
               child: TextField(
                 controller: _searchController,
                 decoration: InputDecoration(
-                  hintText: 'Tìm kiếm sản phẩm theo tên...',
+                  hintText: 'Tìm tên sản phẩm',
                   prefixIcon: const Icon(Icons.search_rounded),
                   suffixIcon: _searchController.text.isNotEmpty
                       ? IconButton(
+                          tooltip: 'Xóa tìm kiếm',
                           icon: const Icon(Icons.clear_rounded),
                           onPressed: () {
                             _searchController.clear();
+                            setState(() => _category = null);
                             widget.posController.loadProducts();
                           },
                         )
                       : null,
                 ),
                 onChanged: (val) {
+                  setState(() => _category = null);
                   widget.posController.loadProducts(query: val);
                 },
               ),
@@ -465,10 +477,10 @@ class _PosScreenState extends State<PosScreen> {
                     );
                   }
 
-                  if (ctrl.error != null && ctrl.products.isEmpty) {
+                  if (ctrl.searchError != null) {
                     return AppErrorView(
-                      message: ctrl.error!.message,
-                      onRetry: () => ctrl.loadProducts(),
+                      message: ctrl.searchError!.message,
+                      onRetry: () => ctrl.loadProducts(query: ctrl.searchQuery),
                     );
                   }
 
@@ -480,17 +492,64 @@ class _PosScreenState extends State<PosScreen> {
                     );
                   }
 
-                  return ListView.separated(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    itemCount: ctrl.products.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 8),
-                    itemBuilder: (context, index) {
-                      final p = ctrl.products[index];
-                      return _buildProductCard(p);
-                    },
+                  final categories =
+                      ctrl.products
+                          .map((p) => p.category?.trim() ?? '')
+                          .where((c) => c.isNotEmpty)
+                          .toSet()
+                          .toList()
+                        ..sort();
+                  final selected = categories.contains(_category)
+                      ? _category
+                      : null;
+                  final items = selected == null
+                      ? ctrl.products
+                      : ctrl.products
+                            .where((p) => p.category?.trim() == selected)
+                            .toList();
+                  return Column(
+                    children: [
+                      if (categories.isNotEmpty)
+                        SizedBox(
+                          height:
+                              36 + MediaQuery.textScalerOf(context).scale(16),
+                          child: ListView.separated(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            scrollDirection: Axis.horizontal,
+                            itemCount: categories.length + 1,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(width: 8),
+                            itemBuilder: (_, i) {
+                              final value = i == 0 ? null : categories[i - 1];
+                              return ChoiceChip(
+                                label: Text(
+                                  value == 'Tất cả'
+                                      ? 'Danh mục Tất cả'
+                                      : value ?? 'Tất cả',
+                                ),
+                                selected: selected == value,
+                                onSelected: (enabled) => setState(
+                                  () => _category = enabled ? value : null,
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      Expanded(
+                        child: ListView.separated(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          itemCount: items.length,
+                          separatorBuilder: (_, _) => const SizedBox(height: 8),
+                          itemBuilder: (context, index) {
+                            final p = items[index];
+                            return _buildProductCard(p);
+                          },
+                        ),
+                      ),
+                    ],
                   );
                 },
               ),
@@ -510,7 +569,7 @@ class _PosScreenState extends State<PosScreen> {
           return Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: Theme.of(context).colorScheme.surface,
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.08),
@@ -519,11 +578,12 @@ class _PosScreenState extends State<PosScreen> {
                 ),
               ],
             ),
-            child: Row(
+            child: CounterRow(
               children: [
                 Badge(
                   label: Text('$count'),
-                  backgroundColor: const Color(0xFF059669),
+                  backgroundColor: const Color(0xFF076B5D),
+                  textColor: Colors.white,
                   child: const Icon(Icons.shopping_cart_outlined, size: 28),
                 ),
                 const SizedBox(width: 14),
@@ -534,10 +594,7 @@ class _PosScreenState extends State<PosScreen> {
                     children: [
                       const Text(
                         'Tổng tạm tính:',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Color(0xFF64748B),
-                        ),
+                        style: TextStyle(fontSize: 12),
                       ),
                       Text(
                         _formatVnd(total),
@@ -580,12 +637,15 @@ class _PosScreenState extends State<PosScreen> {
           style: TextStyle(
             fontWeight: FontWeight.w600,
             fontSize: 15,
-            color: isOut ? const Color(0xFF94A3B8) : const Color(0xFF0F172A),
+            color: isOut
+                ? Theme.of(context).colorScheme.onSurfaceVariant
+                : Theme.of(context).colorScheme.onSurface,
           ),
         ),
         subtitle: Padding(
           padding: const EdgeInsets.only(top: 4.0),
-          child: Row(
+          child: Wrap(
+            runSpacing: 6,
             children: [
               Text(
                 '${_formatVnd(baseUnit.salePrice)} / ${baseUnit.name}',
@@ -624,6 +684,7 @@ class _PosScreenState extends State<PosScreen> {
           ),
         ),
         trailing: IconButton(
+          tooltip: 'Thêm ${product.name} vào giỏ',
           icon: const Icon(
             Icons.add_shopping_cart_rounded,
             color: Color(0xFF059669),

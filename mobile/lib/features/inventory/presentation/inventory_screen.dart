@@ -1,3 +1,5 @@
+import '../../../core/widgets/counter_layout.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/widgets/app_button.dart';
@@ -187,8 +189,9 @@ class _InventoryScreenState extends State<InventoryScreen>
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      runSpacing: 8,
                       children: [
                         Expanded(
                           child: Text(
@@ -208,10 +211,7 @@ class _InventoryScreenState extends State<InventoryScreen>
                     const SizedBox(height: 6),
                     Text(
                       'Tồn hiện tại: ${product.stockBase.toStringAsFixed(product.stockBase.truncateToDouble() == product.stockBase ? 0 : 2)} ${product.baseUnit}',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: Color(0xFF64748B),
-                      ),
+                      style: const TextStyle(fontSize: 13),
                     ),
                     const SizedBox(height: 16),
 
@@ -224,7 +224,7 @@ class _InventoryScreenState extends State<InventoryScreen>
                               child: Text('Giảm kho (Hao hụt)'),
                             ),
                             selected: isDeduction,
-                            selectedColor: const Color(0xFFFEE2E2),
+
                             onSelected: (val) {
                               setSheetState(() {
                                 isDeduction = true;
@@ -242,7 +242,7 @@ class _InventoryScreenState extends State<InventoryScreen>
                               child: Text('Tăng kho (Cộng bù)'),
                             ),
                             selected: !isDeduction,
-                            selectedColor: const Color(0xFFDCFCE7),
+
                             onSelected: (val) {
                               setSheetState(() {
                                 isDeduction = false;
@@ -258,6 +258,7 @@ class _InventoryScreenState extends State<InventoryScreen>
 
                     // Lý do điều chỉnh
                     DropdownButtonFormField<String>(
+                      isExpanded: true,
                       initialValue: reason,
                       decoration: const InputDecoration(
                         labelText: 'Lý do điều chỉnh',
@@ -306,9 +307,8 @@ class _InventoryScreenState extends State<InventoryScreen>
                     // Số lượng điều chỉnh theo đơn vị gốc
                     TextField(
                       controller: qtyController,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
+                      onChanged: (_) => setSheetState(() {}),
+                      keyboardType: TextInputType.number,
                       decoration: InputDecoration(
                         labelText:
                             'Số lượng ${isDeduction ? "giảm" : "tăng"} (${product.baseUnit}) *',
@@ -318,6 +318,22 @@ class _InventoryScreenState extends State<InventoryScreen>
 
                     const SizedBox(height: 14),
 
+                    Builder(
+                      builder: (context) {
+                        final units = int.tryParse(qtyController.text.trim());
+                        if (units == null || units <= 0) {
+                          return const SizedBox.shrink();
+                        }
+                        final after =
+                            product.stockBase + (isDeduction ? -units : units);
+                        return Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            'Tồn dự kiến: $after ${product.baseUnit}',
+                          ),
+                        );
+                      },
+                    ),
                     // Ghi chú
                     TextField(
                       controller: noteController,
@@ -346,11 +362,10 @@ class _InventoryScreenState extends State<InventoryScreen>
                           : 'Xác nhận cộng kho',
                       isLoading: isSubmitting,
                       onPressed: () async {
-                        final val = double.tryParse(qtyController.text.trim());
+                        final val = int.tryParse(qtyController.text.trim());
                         if (val == null || val <= 0) {
                           setSheetState(
-                            () => dialogError =
-                                'Vui lòng nhập số lượng hợp lệ lớn hơn 0.',
+                            () => dialogError = 'Nhập số nguyên lớn hơn 0.',
                           );
                           return;
                         }
@@ -360,9 +375,7 @@ class _InventoryScreenState extends State<InventoryScreen>
                           dialogError = null;
                         });
 
-                        final signedQty = isDeduction
-                            ? -val.round()
-                            : val.round();
+                        final signedQty = isDeduction ? -val : val;
                         final messenger = ScaffoldMessenger.of(context);
 
                         final res = await widget.inventoryController
@@ -411,10 +424,19 @@ class _InventoryScreenState extends State<InventoryScreen>
     return Scaffold(
       appBar: AppBar(
         title: const Text('Kiểm kho & Hao hụt'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh_rounded),
+            tooltip: 'Tải lại',
+            onPressed: () => widget.inventoryController.loadProducts(
+              query: _searchController.text,
+            ),
+          ),
+        ],
         bottom: TabBar(
           controller: _tabController,
           tabs: [
-            const Tab(text: 'Hao hụt & Điều chỉnh'),
+            Tab(text: widget.canCount ? 'Hao hụt & Điều chỉnh' : 'Xem tồn kho'),
             if (widget.canCount) const Tab(text: 'Kiểm kê định kỳ'),
           ],
         ),
@@ -426,10 +448,10 @@ class _InventoryScreenState extends State<InventoryScreen>
             return const AppLoadingView(message: 'Đang tải danh mục kho...');
           }
 
-          if (ctrl.error != null && ctrl.products.isEmpty) {
+          if (ctrl.loadError != null) {
             return AppErrorView(
-              message: ctrl.error!.message,
-              onRetry: () => ctrl.loadProducts(),
+              message: ctrl.loadError!.message,
+              onRetry: () => ctrl.loadProducts(query: _searchController.text),
             );
           }
 
@@ -489,7 +511,7 @@ class _InventoryScreenState extends State<InventoryScreen>
                     final product = ctrl.products[index];
                     return Card(
                       elevation: 0,
-                      child: ListTile(
+                      child: StockTile(
                         leading: Container(
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
@@ -526,19 +548,21 @@ class _InventoryScreenState extends State<InventoryScreen>
                                 : const Color(0xFF64748B),
                           ),
                         ),
-                        trailing: ElevatedButton.icon(
-                          onPressed: () => _showAdjustDialog(product),
-                          icon: const Icon(Icons.edit_rounded, size: 16),
-                          label: const Text(
-                            'Báo hao hụt',
-                            style: TextStyle(fontSize: 12),
-                          ),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFF1F5F9),
-                            foregroundColor: const Color(0xFF0F172A),
-                            elevation: 0,
-                          ),
-                        ),
+                        trailing: !widget.canCount
+                            ? null
+                            : ElevatedButton.icon(
+                                onPressed: () => _showAdjustDialog(product),
+                                icon: const Icon(Icons.edit_rounded, size: 16),
+                                label: const Text(
+                                  'Báo hao hụt',
+                                  style: TextStyle(fontSize: 12),
+                                ),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xFFF1F5F9),
+                                  foregroundColor: const Color(0xFF0F172A),
+                                  elevation: 0,
+                                ),
+                              ),
                       ),
                     );
                   },
@@ -567,7 +591,7 @@ class _InventoryScreenState extends State<InventoryScreen>
                 SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Kiểm kê thực tế định kỳ ghi nhận qua RPC `record_inventory_count_reviewed` nguyên tử.',
+                    'Đếm hàng thực tế rồi đối chiếu với số trong sổ.',
                     style: TextStyle(fontSize: 13, color: Color(0xFF1E40AF)),
                   ),
                 ),
@@ -583,7 +607,7 @@ class _InventoryScreenState extends State<InventoryScreen>
                 final product = ctrl.products[index];
                 return Card(
                   elevation: 0,
-                  child: ListTile(
+                  child: StockTile(
                     title: Text(
                       product.name,
                       style: const TextStyle(fontWeight: FontWeight.w600),

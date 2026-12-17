@@ -1,3 +1,5 @@
+import '../../../core/network/request_journal.dart';
+
 import 'package:flutter/foundation.dart';
 
 import '../../../core/errors/app_error.dart';
@@ -38,6 +40,8 @@ class RestockController extends ChangeNotifier {
   bool _isSubmitting = false;
   ReceiveStockResult? _lastResult;
   AppError? _error;
+  AppError? _loadError;
+  AppError? get loadError => _loadError;
 
   RestockController({
     required this.inventoryRepository,
@@ -59,7 +63,7 @@ class RestockController extends ChangeNotifier {
 
   Future<void> initialize() async {
     _isLoading = true;
-    _error = null;
+    _loadError = _error = null;
     notifyListeners();
 
     try {
@@ -67,12 +71,19 @@ class RestockController extends ChangeNotifier {
         salesRepository.getProducts(storeId),
         inventoryRepository.getSuppliers(storeId),
       ]);
-      _products = futures[0] as List<ProductItem>;
+      _products = (futures[0] as List<ProductItem>)
+          .map((p) => p.forOperation(purchase: true))
+          .where((p) => p.units.isNotEmpty)
+          .toList();
       _suppliers = futures[1] as List<SupplierItem>;
+      final selectedId = _selectedSupplier?.id;
+      _selectedSupplier = _suppliers
+          .where((s) => s.id == selectedId)
+          .firstOrNull;
     } on AppError catch (e) {
-      _error = e;
+      _loadError = _error = e;
     } catch (e) {
-      _error = AppError.fromException(e);
+      _loadError = _error = AppError.fromException(e);
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -94,12 +105,12 @@ class RestockController extends ChangeNotifier {
       (line) => line.product.id == product.id && line.unit.key == unit.key,
     );
 
-    final cost =
-        defaultCost ??
-        (unit.isBase ? unit.salePrice ~/ 1.2 : unit.salePrice ~/ 1.2);
+    final cost = defaultCost ?? unit.purchasePrice;
+    if (cost == null || cost <= 0) return;
 
     if (existingIndex >= 0) {
       _items[existingIndex].quantity += quantity;
+      _items[existingIndex].unitCost = cost;
     } else {
       _items.add(
         RestockCartLine(
@@ -155,10 +166,7 @@ class RestockController extends ChangeNotifier {
     _error = null;
     notifyListeners();
 
-    final now = DateTime.now().millisecondsSinceEpoch;
-    final requestId =
-        customRequestId ??
-        'req-rec-$now-${(now ^ 0x5DEECE66D).toRadixString(16).padLeft(8, '0')}';
+    final requestId = customRequestId ?? newRequestId();
 
     final intent = ReceiveStockIntent(
       storeId: storeId,

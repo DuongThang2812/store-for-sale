@@ -21,7 +21,8 @@ class AppEmptyView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
+    final colors = Theme.of(context).colorScheme;
+    return Semantics(container: true, liveRegion: true, child: Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 32.0),
         child: Column(
@@ -30,18 +31,18 @@ class AppEmptyView extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: const Color(0xFFECFDF5),
+                color: colors.primaryContainer,
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, size: 48, color: const Color(0xFF059669)),
+              child: Icon(icon, size: 48, color: colors.onPrimaryContainer),
             ),
             const SizedBox(height: 16),
             Text(
               title,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF1E293B),
+                color: colors.onSurface,
               ),
               textAlign: TextAlign.center,
             ),
@@ -50,7 +51,7 @@ class AppEmptyView extends StatelessWidget {
               message,
               style: TextStyle(
                 fontSize: 14,
-                color: Colors.grey.shade600,
+                color: colors.onSurfaceVariant,
                 height: 1.4,
               ),
               textAlign: TextAlign.center,
@@ -62,6 +63,6 @@ class AppEmptyView extends StatelessWidget {
           ],
         ),
       ),
-    );
+    ));
   }
 }

@@ -98,7 +98,7 @@ export function AdminAuditPage() {
         { key: 'reason', label: 'Lý do' },
         { key: 'details', label: 'Chi tiết', render: row => <button className="button secondary" onClick={() => setInspecting(row)}>Xem chi tiết</button> },
     ];
-    return <><Heading title="Nhật ký quản trị" text="Mọi thay đổi nhạy cảm được lưu cùng transaction tại database."/>
+    return <><Heading title="Nhật ký quản trị" text="Xem ai đã thực hiện thay đổi, thời điểm và đối tượng liên quan."/>
         <AdminFilterBar resource="audit" filters={filters} onReload={state.reload}/>
         <DataState state={state}>{data => <><AdminTable rows={data.items} columns={columns}/><Pager offset={filters.offset} limit={limit} total={data.total} onChange={filters.setOffset}/></>}</DataState>
         {inspecting && <Modal title={`Chi tiết nhật ký: ${inspecting.action}`} onClose={() => setInspecting(null)}>

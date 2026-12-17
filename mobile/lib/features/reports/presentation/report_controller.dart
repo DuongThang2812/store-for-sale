@@ -9,6 +9,7 @@ class ReportController extends ChangeNotifier {
   final ReportRepository reportRepository;
   final String storeId;
 
+  int _generation = 0;
   int _selectedDays = 7;
   bool _isLoading = false;
   ManagementReport? _report;
@@ -22,23 +23,27 @@ class ReportController extends ChangeNotifier {
   AppError? get error => _error;
 
   Future<void> loadReport({int? days}) async {
+    final generation = ++_generation;
     _selectedDays = days ?? _selectedDays;
     _isLoading = true;
     _error = null;
     notifyListeners();
 
     try {
-      _report = await reportRepository.getManagementReport(
+      final result = await reportRepository.getManagementReport(
         storeId,
         days: _selectedDays,
       );
+      if (generation == _generation) _report = result;
     } on AppError catch (e) {
-      _error = e;
+      if (generation == _generation) _error = e;
     } catch (e) {
-      _error = AppError.fromException(e);
+      if (generation == _generation) _error = AppError.fromException(e);
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      if (generation == _generation) {
+        _isLoading = false;
+        notifyListeners();
+      }
     }
   }
 }

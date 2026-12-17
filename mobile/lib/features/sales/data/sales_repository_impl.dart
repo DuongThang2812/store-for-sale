@@ -1,3 +1,5 @@
+import '../../../core/network/request_journal.dart';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/errors/app_error.dart';
@@ -21,6 +23,18 @@ class SalesRepositoryImpl implements SalesRepository {
     required this.apiClient,
   }) : _supabase = supabaseClient;
 
+  Future<List<dynamic>> _pages(
+    Future<List<dynamic>> Function(int, int) fetch,
+  ) async {
+    const size = 200;
+    final rows = <dynamic>[];
+    while (true) {
+      final page = await fetch(rows.length, rows.length + size - 1);
+      rows.addAll(page);
+      if (page.length < size) return rows;
+    }
+  }
+
   @override
   Future<List<ProductItem>> getProducts(String storeId, {String? query}) async {
     try {
@@ -34,8 +48,10 @@ class SalesRepositoryImpl implements SalesRepository {
         builder = builder.ilike('name', '%${query.trim()}%');
       }
 
-      final rows = await builder.order('name');
-      return (rows as List<dynamic>)
+      final rows = await _pages(
+        (start, end) => builder.order('name').order('id').range(start, end),
+      );
+      return rows
           .map((row) => ProductItem.fromJson(row as Map<String, dynamic>))
           .toList();
     } catch (e) {
@@ -46,9 +62,10 @@ class SalesRepositoryImpl implements SalesRepository {
   @override
   Future<SaleResult> createSale(SaleIntent intent) async {
     try {
-      final res = await _supabase.rpc(
+      final res = await submitOnce(
+        _supabase,
         'create_sale_reviewed',
-        params: intent.toRpcParams(),
+        intent.toRpcParams(),
       );
       return SaleResult.fromRpc(res);
     } on PostgrestException catch (e) {
@@ -65,14 +82,18 @@ class SalesRepositoryImpl implements SalesRepository {
   @override
   Future<List<CustomerDebtItem>> getDebtors(String storeId) async {
     try {
-      final rows = await _supabase
-          .from('customer_debt_summary')
-          .select()
-          .eq('store_id', storeId)
-          .eq('is_in_debt_book', true)
-          .order('name');
+      final rows = await _pages(
+        (start, end) => _supabase
+            .from('customer_debt_summary')
+            .select()
+            .eq('store_id', storeId)
+            .eq('is_in_debt_book', true)
+            .order('name')
+            .order('id')
+            .range(start, end),
+      );
 
-      return (rows as List<dynamic>)
+      return rows
           .map((row) => CustomerDebtItem.fromJson(row as Map<String, dynamic>))
           .toList();
     } catch (e) {
@@ -83,9 +104,10 @@ class SalesRepositoryImpl implements SalesRepository {
   @override
   Future<DebtPaymentResult> recordDebtPayment(DebtPaymentIntent intent) async {
     try {
-      final res = await _supabase.rpc(
+      final res = await submitOnce(
+        _supabase,
         'record_debt_payment',
-        params: intent.toRpcParams(),
+        intent.toRpcParams(),
       );
       return DebtPaymentResult.fromRpc(res);
     } on PostgrestException catch (e) {

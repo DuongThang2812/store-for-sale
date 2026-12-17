@@ -12,7 +12,7 @@ import '../features/stores/presentation/store_controller.dart';
 import 'router.dart';
 import 'theme.dart';
 
-/// Ứng dụng chính Tạp hóa BIN Mobile.
+/// Ứng dụng chính BIN POS Mobile.
 class TapHoaBinApp extends StatelessWidget {
   final AppConfig config;
   final ApiClient apiClient;
@@ -40,9 +40,10 @@ class TapHoaBinApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Tạp hóa BIN',
+      title: 'BIN POS',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
       home: AppRouter(
         authController: authController,
         storeController: storeController,

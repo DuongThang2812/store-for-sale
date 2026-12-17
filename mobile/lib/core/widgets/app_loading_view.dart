@@ -8,8 +8,9 @@ class AppLoadingView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
+    final colors = Theme.of(context).colorScheme;
+    return Semantics(container: true, liveRegion: true, child: Center(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(24.0),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -20,7 +21,7 @@ class AppLoadingView extends StatelessWidget {
               message,
               style: TextStyle(
                 fontSize: 15,
-                color: Colors.grey.shade700,
+                color: colors.onSurfaceVariant,
                 fontWeight: FontWeight.w500,
               ),
               textAlign: TextAlign.center,
@@ -28,6 +29,6 @@ class AppLoadingView extends StatelessWidget {
           ],
         ),
       ),
-    );
+    ));
   }
 }

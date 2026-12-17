@@ -184,7 +184,7 @@ export function LoginPage({ initialMode = 'login' }) {
                 <div className="login-grid-overlay" aria-hidden="true"/>
                 <div className="brand">
                     <span className="brand-icon"><Store size={30}/></span>
-                    <span>Bán hàng<strong>BIN.</strong></span>
+                    <span>Bán hàng<strong>BIN POS</strong></span>
                 </div>
                 <StaggerContainer>
                     <StaggerItem>
@@ -207,7 +207,7 @@ export function LoginPage({ initialMode = 'login' }) {
                         </StaggerItem>
                     </div>
                 </StaggerContainer>
-                <span><ShieldCheck size={18}/> Tài khoản được bảo vệ bằng Supabase Auth</span>
+                <span><ShieldCheck size={18}/> Đăng nhập để mở cửa hàng của bạn</span>
             </section>
 
             <section className="login-form">
@@ -290,11 +290,12 @@ export function LoginPage({ initialMode = 'login' }) {
                             <label className="field">
                                 <span>Mật khẩu</span>
                                 <div className="password-field">
-                                    <input required minLength={mode === 'register' ? 8 : undefined} maxLength={mode === 'register' ? 72 : 100} type={show ? 'text' : 'password'} autoComplete={mode === 'register' ? 'new-password' : 'current-password'} value={password} onChange={event => setPassword(event.target.value)} placeholder={mode === 'register' ? '8–72 byte, có chữ và số' : 'Nhập mật khẩu'}/>
+                                    <input required minLength={mode === 'register' ? 8 : undefined} maxLength={mode === 'register' ? 72 : 100} type={show ? 'text' : 'password'} autoComplete={mode === 'register' ? 'new-password' : 'current-password'} value={password} onChange={event => setPassword(event.target.value)} aria-describedby={mode === 'register' ? 'password-help' : undefined} placeholder="Nhập mật khẩu"/>
                                     <button type="button" className="icon-button" aria-label={show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'} onClick={() => setShow(!show)}>
                                         {show ? <EyeOff size={20}/> : <Eye size={20}/>}
                                     </button>
                                 </div>
+                                {mode === 'register' && <small id="password-help">Ít nhất 8 ký tự, có chữ và số. Tối đa 72 byte.</small>}
                             </label>
                         )}
                         {mode === 'register' && (
@@ -314,13 +315,13 @@ export function LoginPage({ initialMode = 'login' }) {
                             {busy ? 'Đang xử lý…' : mode === 'login' ? 'Đăng nhập' : mode === 'register' ? 'Tạo tài khoản' : cooldown > 0 ? `Gửi lại sau ${cooldown}s` : isOtpRecoveryEnabled() ? 'Gửi mã OTP' : 'Gửi liên kết'} <ArrowRight size={19}/>
                         </button>
                     </form>
-                    {mode === 'forgot' && (
+                    {mode === 'forgot' && isOtpRecoveryEnabled() && (
                         <div style={{ marginTop: '12px', textAlign: 'center' }}>
                             <button
                                 type="button"
                                 className="text-link"
                                 disabled={busy || googleBusy}
-                                onClick={() => navigate('/reset-password?mode=otp' + (email ? `&email=${encodeURIComponent(email.trim().toLowerCase())}` : ''))}
+                                onClick={() => navigate('/reset-password?mode=otp', { state: { recoveryEmail: email.trim().toLowerCase() } })}
                                 style={{ fontSize: '13px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
                             >
                                 <KeyRound size={15} /> Tôi đã có mã xác nhận OTP

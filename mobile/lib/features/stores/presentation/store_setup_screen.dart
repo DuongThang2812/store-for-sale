@@ -107,17 +107,13 @@ class _StoreSetupScreenState extends State<StoreSetupScreen> {
                 const SizedBox(height: 16),
                 const Text(
                   'Thiết lập cửa hàng của bạn',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF0F172A),
-                  ),
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 6),
                 const Text(
-                  'Nhập tên tiệm và chọn mô hình kinh doanh để bắt đầu bán hàng.',
-                  style: TextStyle(fontSize: 14, color: Color(0xFF64748B)),
+                  'Nhập tên cửa hàng và chọn mô hình kinh doanh để bắt đầu bán hàng.',
+                  style: TextStyle(fontSize: 14),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 28),
@@ -156,17 +152,13 @@ class _StoreSetupScreenState extends State<StoreSetupScreen> {
                 // Tên cửa hàng
                 const Text(
                   'Tên cửa hàng *',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF334155),
-                  ),
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 8),
                 TextFormField(
                   controller: _nameController,
                   decoration: const InputDecoration(
-                    hintText: 'Ví dụ: Tạp hóa Cô Ba, Siêu thị Mini BIN...',
+                    hintText: 'Ví dụ: Mây Boutique, Mỹ phẩm An Nhiên',
                     prefixIcon: Icon(Icons.storefront_outlined),
                   ),
                   validator: (val) {
@@ -183,18 +175,14 @@ class _StoreSetupScreenState extends State<StoreSetupScreen> {
                 // Ngành hàng kinh doanh
                 const Text(
                   'Ngành hàng kinh doanh *',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF334155),
-                  ),
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 8),
                 _buildBusinessTypeCard(
                   id: 'grocery',
-                  title: 'Tạp hóa tổng hợp',
-                  subtitle: 'Bán hàng đóng gói theo cái, gói, lon, chai, thùng, lốc...',
-                  icon: Icons.local_grocery_store_outlined,
+                  title: 'Bán lẻ đa ngành',
+                  subtitle: 'Thời trang, phụ kiện, mỹ phẩm, gia dụng, tạp hóa…',
+                  icon: Icons.storefront_outlined,
                 ),
                 const SizedBox(height: 10),
                 _buildBusinessTypeCard(
@@ -276,13 +264,7 @@ class _StoreSetupScreenState extends State<StoreSetupScreen> {
                     ),
                   ),
                   const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: Color(0xFF64748B),
-                    ),
-                  ),
+                  Text(subtitle, style: const TextStyle(fontSize: 12)),
                 ],
               ),
             ),

@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-/// Đại diện cho lỗi thống nhất trong ứng dụng Tạp hóa BIN Mobile.
+/// Đại diện cho lỗi thống nhất trong ứng dụng BIN POS Mobile.
 /// Ánh xạ chuẩn với mã lỗi của Backend/Shared API Contract.
 class AppError implements Exception {
   final String code;

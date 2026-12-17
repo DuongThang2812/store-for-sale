@@ -12,7 +12,7 @@ export function PricingFields({ draft, onChange, onGroupChange, showGroup = true
     const pack = group === 'fruit' ? unit : group === 'tobacco' ? 'cây' : group === 'seeds' ? 'kg' : 'thùng';
     const numberField = (key, label) => <label className="field">{label} <span>*</span><input type="number" min="1" max="100000" step="1" inputMode="numeric" value={draft[key]} required placeholder="Nhập theo quy cách của mặt hàng" onChange={e => update(key, e.target.value)}/></label>;
     return <>
-        {showGroup && <label className="field">Nhóm hàng<select value={group} onChange={e => onGroupChange(e.target.value)}>{groups.map(g => <option value={g.id} key={g.id}>{g.id === 'spices' ? 'Bán theo đơn vị / Gia vị' : g.label}</option>)}<option value="other">Hàng khác / đơn vị cũ</option></select></label>}
+        {showGroup && <label className="field">Nhóm hàng<select value={group} onChange={e => onGroupChange(e.target.value)}>{groups.map(g => <option value={g.id} key={g.id}>{g.id === 'spices' ? 'Bán theo đơn vị' : g.label}</option>)}<option value="other">Hàng khác / đơn vị cũ</option></select></label>}
         {group === 'fruit' && <label className="field">Cách bán trái cây<select value={draft.retailUnit} onChange={event => onChange({ ...draft, retailUnit: event.target.value,
             fruitPackUnit: draft.fruitPackUnit === event.target.value ? FRUIT_COUNT_UNITS.find(value => value !== event.target.value) : draft.fruitPackUnit })}>
             <option value="gram">Cân theo kg</option>{FRUIT_COUNT_UNITS.map(value => <option key={value} value={value}>Theo {value}</option>)}</select>

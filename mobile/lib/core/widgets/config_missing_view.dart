@@ -43,7 +43,7 @@ class ConfigMissingView extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               const Text(
-                'Ứng dụng Tạp hóa BIN yêu cầu truyền các thông số kết nối API khi chạy. '
+                'Ứng dụng BIN POS yêu cầu truyền các thông số kết nối API khi chạy. '
                 'Để tránh làm hỏng dữ liệu hoặc crash ngoài ý muốn, vui lòng làm theo hướng dẫn sau:',
                 style: TextStyle(
                   fontSize: 14,
@@ -135,7 +135,8 @@ class ConfigMissingView extends StatelessWidget {
         children: [
           CircleAvatar(
             radius: 14,
-            backgroundColor: const Color(0xFF059669),
+            backgroundColor: const Color(0xFF076B5D),
+            foregroundColor: Colors.white,
             child: Text(
               step,
               style: const TextStyle(
@@ -155,7 +156,6 @@ class ConfigMissingView extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF0F172A),
                   ),
                 ),
                 const SizedBox(height: 6),

@@ -1,0 +1,101 @@
+/* Shared checkout, store and platform work surfaces */
+body main:focus {outline:none}
+body :is(.admin-main,.admin-main-column,.route-content,.sales-layout>section,.products-grid>*,.cart-preview,.panel,.field) {min-width:0}
+body :is(.admin-table-wrap,.table-scroll) {
+  overflow:auto;
+  overscroll-behavior-inline:contain;
+  scrollbar-gutter:stable;
+  max-width:100%;
+}
+body :is(.admin-table-wrap,.table-scroll):focus-visible {outline-offset:-3px}
+body :is(.admin-table-wrap,.table-scroll) :is(th,td) {font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+body :is(.admin-table-wrap,.table-scroll) tbody tr:focus-within {background:var(--green-lighter)}
+body :is(.admin-table-wrap,.table-scroll) td a {display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;text-underline-offset:4px}
+body :is(.admin-metric,.admin-panel,.product-card,.import-choice,.quick-card,.customer-card) {box-shadow:none;border-radius:var(--radius-lg)}
+body :is(.admin-metric,.product-card,.report-card,.cart-total,.mini-cart-items,.activity-row,.customer-card,.debt-amount,.calculator-display) {font-variant-numeric:tabular-nums}
+body :is(.product-card h3,.activity-row strong,.customer-card h3,.admin-heading h1,.mini-cart-items strong,.modal-head h2,.shop-welcome h1) {overflow-wrap:anywhere;white-space:normal;max-height:none;line-clamp:none;-webkit-line-clamp:unset}
+body :is(.stepper button,.sale-unit-tab,.icon-button,.filter-tabs button,.admin-detail-tabs button) {min-width:44px;min-height:44px}
+body .product-card.is-in-cart {border-color:var(--green-mid);background:var(--green-lighter)}
+body .mini-cart-items>div {gap:8px;flex-wrap:wrap}
+body .cart-total {border-top:1px dashed var(--border-strong);padding-block:16px}
+body .cart-total strong {font-size:clamp(22px,2vw,30px)}
+body .app-shell :is(.list-caption,.admin-pager,.page-heading,.panel-heading) {flex-wrap:wrap}
+body .admin-pager {flex-wrap:wrap;gap:8px}
+body .modal {max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain}
+body .modal-actions {flex-wrap:wrap}
+@media(max-width:600px) {
+  body :is(.admin-filters,.admin-two-columns,.admin-metrics,.checkout-layout,.admin-filter-form .admin-filters) {grid-template-columns:minmax(0,1fr)}
+  body :is(.field,.admin-filters) :is(input,select,textarea) {min-width:0;max-width:100%}
+  body .admin-table-wrap {scrollbar-gutter:auto}
+  body .admin-pager span {flex-basis:100%}
+  body .modal-actions .button {flex:1 1 128px;white-space:normal}
+  body :is(.button,.filter-tabs button) {height:auto;line-height:1.45}
+  body .main-content {padding-bottom:calc(108px + env(safe-area-inset-bottom))}
+  body .cart-line {row-gap:12px}
+}
+@media(max-width:370px) {
+  body .main-content .products-grid {grid-template-columns:minmax(0,1fr)}
+  body .main-content .panel {padding:16px}
+  body .shop-welcome>div {width:100%}
+  body .shop-actions {flex-wrap:wrap}
+}
+@media screen and (prefers-color-scheme:dark) {
+  :root {
+    color-scheme:dark;
+    --canvas:#0d1a1d;--canvas-deep:#112427;--canvas-subtle:#192e32;
+    --surface-0:#0d1a1d;--surface-1:#17282c;--surface-2:#20353a;--surface-3:#233b40;
+    --surface:#17282c;--surface-hover:#223d41;--surface-subtle:#20353a;
+    --ink:#f0f8f8;--ink-secondary:#d4e5e5;--muted:#b7cccd;--muted-light:#adc4c5;
+    --border:#354e52;--border-light:#2c4347;--border-strong:#607d80;
+    --green-light:#16453e;--green-lighter:#153933;--green-border:#39786c;
+    --accent-light:#3d301a;--accent:#ffd591;--danger-light:#4c2428;
+    --success-light:#163e36;--info-light:#1d3547;--warning-light:#42351f;
+    --text-muted:#b7cccd;--text-secondary:#b7cccd;--text-primary:#f0f8f8;
+    --focus-ring:#80dfcc;
+  }
+  body,body :is(.app-shell,.admin-shell,.admin-main,.main-content,.admin-main-column) {background:var(--canvas);color:var(--ink)}
+  body :focus-visible {outline-color:#8beda6}
+  body :is(.app-shell,.admin-shell,.modal) :is(.panel,.topbar,.quick-card,.customer-card,.product-card,.import-choice,.report-card,.stat-card:not(.revenue),.calculator-machine,.calculator-key,.empty-state,.admin-topbar,.admin-panel,.admin-metric,.admin-table-wrap,.admin-table-wrap table,.bottom-nav,.stepper,.search-box,.onboarding-banner,.cart-preview,.payment-option,.import-group-card,.chart-detail,.activity-row,.table-scroll,.data-table,.account-menu) {
+    background:var(--surface);color:var(--ink);border-color:var(--border);box-shadow:none;
+  }
+  body :is(.modal,.admin-action-dialog,.admin-dialog,.admin-filter-form,.admin-confirm-form) {background:var(--surface);color:var(--ink)}
+  body :is(.app-shell,.admin-shell,.modal) :is(input:not([type=checkbox],[type=radio]),select,textarea,.button.secondary,.filter-tabs,.stepper button,.admin-table-wrap th,.admin-table-wrap tbody tr:hover,.onboarding-step-card,.info-box,.calculator-display,.admin-detail-tabs) {
+    background:var(--surface-2);color:var(--ink);border-color:var(--border-strong)
+  }
+  body :is(.app-shell,.admin-shell,.modal) :is(h1,h2,h3,.admin-panel p,.admin-metric strong,.admin-topbar strong,.admin-table-wrap td,.admin-heading p,.admin-metric span,.icon-button,.product-card h3,.stepper input,.field>span,.filter-tabs button,.admin-detail-tabs button,.cart-total,.cart-line-name,.calculator-display strong) {color:var(--ink)}
+  body :is(.app-shell,.admin-shell,.modal) :is(.text-link,.back-link,.product-price,.cart-total strong,.mini-cart-items b,.admin-table-wrap a,.button.ghost,.bottom-nav a.active,.sale-unit-tab,.add-button,.stepper button,.calculator-key.operator,.chart-detail strong) {color:#93ecda}
+  body :is(.app-shell,.admin-shell,.modal) :is(.add-button,.sale-unit-tab,.calculator-key.operator,.product-card.is-in-cart,.payment-option.selected,.admin-detail-tabs button[aria-selected=true]) {background:#16453e;border-color:#48877c}
+  body :is(.app-shell,.admin-shell,.modal) :is(.filter-tabs button.selected,.sale-unit-tab.active,.button.primary,.calculator-key.equals) {color:white;background:#076b5d}
+  body :is(.app-shell,.admin-shell,.modal) :is(input,textarea)::placeholder {color:#b1c7c9}
+  body :is(.app-shell,.admin-shell,.modal) .error {background:#49282b;color:#ffdad8}
+  body .app-shell :is(.shop-welcome,.retail-start) {background:#153933;border-color:#367368;color:var(--ink)}
+  body .app-shell :is(.shop-welcome,.retail-start) :is(p,.shop-date) {color:#c4e7dd}
+  body .app-shell .chart-day {color:var(--ink-secondary)}
+}
+/* Labels must keep their intrinsic width even on a 320px till. */
+body .app-shell .filter-tabs button {flex:0 0 auto;min-width:max-content}
+@media(max-width:768px) {
+  body .app-shell .mobile-tools {justify-content:flex-start;overflow-x:auto;gap:8px;padding:8px 12px;scroll-padding-inline:12px}
+  body .app-shell .mobile-tools a {flex:1 0 auto;min-width:max-content;scroll-margin-inline:8px}
+  body .app-shell .filter-tabs {scroll-padding-inline:8px}
+}
+@media screen and (prefers-color-scheme:dark) {
+  .app-shell,.admin-shell,.modal {
+    --green-dark:#9ce9db;--green-deep:#bdf5eb;--accent-dark:#ffda99;
+    --danger:#ffaaa5;--success:#9ce9db;--info:#9ad7ff;
+  }
+  body .app-shell .stock-pill {color:#b1f4df;background:#16453e}
+  body .app-shell .stock-pill.low {color:#ffe1ab;background:#503612}
+  body .app-shell .stock-pill.out {color:#ffcdcb;background:#572323}
+  body .app-shell .search-box input {background:transparent}
+  body :is(.app-shell,.admin-shell,.modal) .button.danger {background:#a83531;color:white}
+  body .app-shell :is(.bottom-nav a,.mobile-tools a,.list-caption,.cart-hint,.product-price span) {color:var(--muted)}
+  body .app-shell .filter-tabs button.selected {background:#076b5d;color:white}
+}
+body .app-shell .report-toolbar {min-width:0;max-width:100%;flex-wrap:wrap}
+body .app-shell .report-toolbar .filter-tabs {min-width:0;max-width:100%;overflow-x:auto;flex-wrap:nowrap}
+body .app-shell .report-toolbar .filter-tabs button {padding-inline:12px}
+@media(max-width:480px) {
+  body .app-shell .report-toolbar .filter-tabs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:4px}
+  body .app-shell .report-toolbar .filter-tabs button {min-width:0;white-space:normal;padding:8px 4px}
+}

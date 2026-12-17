@@ -2,7 +2,7 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
 
-/// Lớp cấu hình ứng dụng Tạp hóa BIN Mobile.
+/// Lớp cấu hình ứng dụng BIN POS Mobile.
 ///
 /// Các giá trị được truyền vào lúc biên dịch qua `--dart-define-from-file=env.json`
 /// hoặc `--dart-define=API_BASE_URL=...`.
@@ -11,11 +11,13 @@ class AppConfig {
   final String apiBaseUrl;
   final String supabaseUrl;
   final String supabaseAnonKey;
+  final bool isOtpRecoveryEnabled;
 
   const AppConfig({
     required this.apiBaseUrl,
     required this.supabaseUrl,
     required this.supabaseAnonKey,
+    this.isOtpRecoveryEnabled = false,
   });
 
   /// Đọc cấu hình từ môi trường biên dịch (build-time environment)
@@ -29,11 +31,16 @@ class AppConfig {
       'SUPABASE_ANON_KEY',
       defaultValue: '',
     );
+    const otpEnabled = bool.fromEnvironment(
+      'AUTH_OTP_ENABLED',
+      defaultValue: false,
+    );
 
     return AppConfig(
       apiBaseUrl: _resolveHostForPlatform(rawApiUrl),
       supabaseUrl: _resolveHostForPlatform(rawSupabaseUrl),
       supabaseAnonKey: rawAnonKey,
+      isOtpRecoveryEnabled: otpEnabled,
     );
   }
 
@@ -70,11 +77,13 @@ class AppConfig {
     String? apiBaseUrl,
     String? supabaseUrl,
     String? supabaseAnonKey,
+    bool? isOtpRecoveryEnabled,
   }) {
     return AppConfig(
       apiBaseUrl: apiBaseUrl ?? this.apiBaseUrl,
       supabaseUrl: supabaseUrl ?? this.supabaseUrl,
       supabaseAnonKey: supabaseAnonKey ?? this.supabaseAnonKey,
+      isOtpRecoveryEnabled: isOtpRecoveryEnabled ?? this.isOtpRecoveryEnabled,
     );
   }
 }

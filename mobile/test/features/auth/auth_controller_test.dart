@@ -62,6 +62,34 @@ class FakeAuthRepository implements AuthRepository {
     _controller.add(null);
   }
 
+  @override
+  Future<void> sendPasswordResetEmail(
+    String email, {
+    String? redirectTo,
+    String? captchaToken,
+  }) async {}
+
+  @override
+  Future<AuthUser?> verifyRecoveryOtp(
+    String email,
+    String token, {
+    String? captchaToken,
+  }) async {
+    user = AuthUser(
+      id: 'u-recovery',
+      email: email,
+      accessToken: 'token-recovery',
+    );
+    _controller.add(user);
+    return user;
+  }
+
+  @override
+  Future<void> updatePassword(String newPassword) async {
+    user = null;
+    _controller.add(null);
+  }
+
   void emitUser(AuthUser? newUser) {
     user = newUser;
     _controller.add(newUser);

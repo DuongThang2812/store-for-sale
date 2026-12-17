@@ -22,7 +22,7 @@ import '../../sales/presentation/pos_controller.dart';
 import '../../sales/presentation/pos_screen.dart';
 import '../../stores/presentation/store_controller.dart';
 
-/// Màn hình Trang chủ Tạp hóa BIN.
+/// Màn hình Trang chủ BIN POS.
 ///
 /// Quản lý trung tâm điều hướng các phân hệ nghiệp vụ và kiểm tra phân quyền người dùng:
 /// - POS Bán hàng (Phần 4)
@@ -51,17 +51,27 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = storeController.selectedStore;
+    final store = authController.activeStore;
+    if (store == null) {
+      return Scaffold(
+        body: Center(
+          child: TextButton(
+            onPressed: authController.initialize,
+            child: const Text('Chọn lại cửa hàng'),
+          ),
+        ),
+      );
+    }
     final user = authController.user;
-    final storeId = store?.id ?? 'default-store';
-    final isOwner = store?.isOwner ?? false;
-    final canSell = isOwner || (store?.permissions.canSell ?? false);
-    final canReceiveStock = store?.canReceiveStock ?? false;
-    final canManageDebt = store?.canManageDebt ?? false;
+    final storeId = store.id;
+    final isOwner = store.isOwner;
+    final canSell = isOwner || (store.permissions.canSell);
+    final canReceiveStock = store.canReceiveStock;
+    final canManageDebt = store.canManageDebt;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(store?.name ?? 'Tạp hóa BIN'),
+        title: Text(store.name),
         actions: [
           IconButton(
             icon: const Icon(Icons.history_rounded),
@@ -82,8 +92,8 @@ class HomeScreen extends StatelessWidget {
           IconButton(
             icon: const Icon(Icons.swap_horiz_rounded),
             tooltip: 'Đổi cửa hàng',
-            onPressed: () {
-              storeController.clearStore();
+            onPressed: () async {
+              await storeController.clearStore();
               authController.initialize();
             },
           ),
@@ -128,20 +138,16 @@ class HomeScreen extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  store?.name ?? 'Chưa xác định',
+                                  store.name,
                                   style: const TextStyle(
                                     fontSize: 18,
                                     fontWeight: FontWeight.bold,
-                                    color: Color(0xFF0F172A),
                                   ),
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  'Vai trò: ${isOwner ? "Chủ cửa hàng" : "Nhân viên"} • ${store?.storeType ?? ""}',
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    color: Color(0xFF64748B),
-                                  ),
+                                  'Vai trò: ${isOwner ? "Chủ cửa hàng" : "Nhân viên"} • ${store.storeType}',
+                                  style: const TextStyle(fontSize: 13),
                                 ),
                               ],
                             ),
@@ -162,10 +168,7 @@ class HomeScreen extends StatelessWidget {
                           Expanded(
                             child: Text(
                               'Tài khoản: ${user?.email ?? "chưa xác định"}',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: Color(0xFF64748B),
-                              ),
+                              style: const TextStyle(fontSize: 12),
                             ),
                           ),
                         ],
@@ -179,24 +182,17 @@ class HomeScreen extends StatelessWidget {
 
               const Text(
                 'Chức năng nghiệp vụ',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF0F172A),
-                ),
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 12),
 
               // Bán hàng (POS)
               _buildFeatureCard(
+                context,
                 title: 'Bán hàng (POS)',
                 subtitle: 'Tìm hàng, quét mã, giỏ hàng, tiền mặt / ghi nợ',
                 icon: Icons.point_of_sale_rounded,
-                iconColor: const Color(0xFF059669),
                 statusBadge: canSell ? 'Sẵn sàng' : 'Giới hạn',
-                badgeColor: canSell
-                    ? const Color(0xFF059669)
-                    : const Color(0xFF94A3B8),
                 onTap: () {
                   if (!canSell) {
                     ScaffoldMessenger.of(context).showSnackBar(
@@ -210,6 +206,7 @@ class HomeScreen extends StatelessWidget {
                   Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) => PosScreen(
+                        canManageDebt: canManageDebt,
                         posController: PosController(
                           salesRepository: salesRepository,
                           storeId: storeId,
@@ -223,14 +220,11 @@ class HomeScreen extends StatelessWidget {
 
               // Sổ nợ khách hàng
               _buildFeatureCard(
+                context,
                 title: 'Sổ nợ khách hàng',
                 subtitle: 'Theo dõi dư nợ và thu nợ từng phần atomic',
                 icon: Icons.book_outlined,
-                iconColor: const Color(0xFFDC2626),
                 statusBadge: isOwner || canManageDebt ? 'Sẵn sàng' : 'Giới hạn',
-                badgeColor: isOwner || canManageDebt
-                    ? const Color(0xFFDC2626)
-                    : const Color(0xFF94A3B8),
                 onTap: () {
                   if (!isOwner && !canManageDebt) {
                     ScaffoldMessenger.of(context).showSnackBar(
@@ -257,16 +251,13 @@ class HomeScreen extends StatelessWidget {
 
               // Nhập hàng (Nhà cung cấp)
               _buildFeatureCard(
+                context,
                 title: 'Nhập hàng từ nhà cung cấp',
                 subtitle: 'Lập phiếu nhập kho, tính giá vốn và cộng tồn kho',
                 icon: Icons.local_shipping_outlined,
-                iconColor: const Color(0xFF0284C7),
                 statusBadge: isOwner || canReceiveStock
                     ? 'Sẵn sàng'
                     : 'Giới hạn',
-                badgeColor: isOwner || canReceiveStock
-                    ? const Color(0xFF0284C7)
-                    : const Color(0xFF94A3B8),
                 onTap: () {
                   if (!isOwner && !canReceiveStock) {
                     ScaffoldMessenger.of(context).showSnackBar(
@@ -294,16 +285,13 @@ class HomeScreen extends StatelessWidget {
 
               // Kiểm kho & Hao hụt (Phần 5)
               _buildFeatureCard(
+                context,
                 title: 'Kiểm kho & Hao hụt',
                 subtitle: 'Báo hỏng, hao hụt, mất mát và kiểm kê thực tế',
                 icon: Icons.inventory_2_outlined,
-                iconColor: const Color(0xFFD97706),
                 statusBadge: isOwner || canReceiveStock
                     ? 'Sẵn sàng'
                     : 'Giới hạn',
-                badgeColor: isOwner || canReceiveStock
-                    ? const Color(0xFFD97706)
-                    : const Color(0xFF94A3B8),
                 onTap: () {
                   if (!isOwner && !canReceiveStock) {
                     ScaffoldMessenger.of(context).showSnackBar(
@@ -334,14 +322,11 @@ class HomeScreen extends StatelessWidget {
 
               // Báo cáo doanh thu & Lợi nhuận (Phần 5)
               _buildFeatureCard(
+                context,
                 title: 'Báo cáo doanh thu & Lãi lỗ',
-                subtitle: 'Doanh thu, giá vốn, lợi nhuận server-computed',
+                subtitle: 'Doanh thu, giá vốn và lợi nhuận',
                 icon: Icons.bar_chart_rounded,
-                iconColor: const Color(0xFF7C3AED),
-                statusBadge: isOwner ? 'Chủ tiệm' : 'Khóa',
-                badgeColor: isOwner
-                    ? const Color(0xFF7C3AED)
-                    : const Color(0xFF94A3B8),
+                statusBadge: isOwner ? 'Chủ tiệm' : 'Chỉ chủ tiệm',
                 onTap: () {
                   if (!isOwner) {
                     ScaffoldMessenger.of(context).showSnackBar(
@@ -373,8 +358,8 @@ class HomeScreen extends StatelessWidget {
                 label: 'Đổi cửa hàng khác',
                 icon: Icons.swap_horiz_rounded,
                 isOutlined: true,
-                onPressed: () {
-                  storeController.clearStore();
+                onPressed: () async {
+                  await storeController.clearStore();
                   authController.initialize();
                 },
               ),
@@ -385,53 +370,30 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildFeatureCard({
+  Widget _buildFeatureCard(
+    BuildContext context, {
     required String title,
     required String subtitle,
     required IconData icon,
-    required Color iconColor,
+
     required String statusBadge,
-    required Color badgeColor,
+
     required VoidCallback onTap,
   }) {
-    return Card(
-      elevation: 0,
+    final colors = Theme.of(context).colorScheme;
+    final restricted =
+        statusBadge == 'Giới hạn' || statusBadge == 'Chỉ chủ tiệm';
+    return Material(
+      color: colors.surface,
       child: ListTile(
-        leading: Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: iconColor.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Icon(icon, color: iconColor, size: 24),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        leading: Icon(
+          icon,
+          color: restricted ? colors.onSurfaceVariant : colors.primary,
         ),
-        title: Text(
-          title,
-          style: const TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
-            color: Color(0xFF0F172A),
-          ),
-        ),
-        subtitle: Text(
-          subtitle,
-          style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
-        ),
-        trailing: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-          decoration: BoxDecoration(
-            color: badgeColor.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(6),
-          ),
-          child: Text(
-            statusBadge,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: badgeColor,
-            ),
-          ),
-        ),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: Text(restricted ? '$subtitle\n$statusBadge' : subtitle),
+        trailing: Icon(restricted ? Icons.lock_outline : Icons.chevron_right),
         onTap: onTap,
       ),
     );

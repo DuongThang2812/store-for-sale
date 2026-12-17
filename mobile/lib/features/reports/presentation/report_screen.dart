@@ -60,11 +60,11 @@ class _ReportScreenState extends State<ReportScreen> {
       body: ListenableBuilder(
         listenable: ctrl,
         builder: (context, _) {
-          if (ctrl.isLoading && ctrl.report == null) {
+          if (ctrl.isLoading) {
             return const AppLoadingView(message: 'Đang kết xuất báo cáo...');
           }
 
-          if (ctrl.error != null && ctrl.report == null) {
+          if (ctrl.error != null) {
             return AppErrorView(
               message: ctrl.error!.message,
               onRetry: () => ctrl.loadReport(),
@@ -87,8 +87,8 @@ class _ReportScreenState extends State<ReportScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 // Thanh chọn khoảng thời gian (1, 7, 30, 90 ngày)
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                Wrap(
+                  alignment: WrapAlignment.center,
                   children: [1, 7, 30, 90].map((days) {
                     final isSelected = ctrl.selectedDays == days;
                     return Padding(
@@ -188,10 +188,7 @@ class _ReportScreenState extends State<ReportScreen> {
                             children: [
                               const Text(
                                 'Hao hụt / Hỏng',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Color(0xFF64748B),
-                                ),
+                                style: TextStyle(fontSize: 12),
                               ),
                               const SizedBox(height: 4),
                               Text(
@@ -218,10 +215,7 @@ class _ReportScreenState extends State<ReportScreen> {
                             children: [
                               const Text(
                                 'Sắp hết / Hết',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Color(0xFF64748B),
-                                ),
+                                style: TextStyle(fontSize: 12),
                               ),
                               const SizedBox(height: 4),
                               Text(
@@ -277,10 +271,7 @@ class _ReportScreenState extends State<ReportScreen> {
                         ),
                         trailing: Text(
                           _formatVnd(p.revenue),
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFF0F172A),
-                          ),
+                          style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
                       ),
                     );
@@ -299,15 +290,16 @@ class _ReportScreenState extends State<ReportScreen> {
     bool isBold = false,
     Color? valueColor,
   }) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      spacing: 12,
+      runSpacing: 4,
       children: [
         Text(
           label,
           style: TextStyle(
             fontSize: isBold ? 15 : 13,
             fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
-            color: const Color(0xFF334155),
           ),
         ),
         Text(
@@ -315,7 +307,9 @@ class _ReportScreenState extends State<ReportScreen> {
           style: TextStyle(
             fontSize: isBold ? 16 : 14,
             fontWeight: isBold ? FontWeight.bold : FontWeight.w600,
-            color: valueColor ?? const Color(0xFF0F172A),
+            color: Theme.of(context).brightness == Brightness.dark
+                ? Theme.of(context).colorScheme.onSurface
+                : valueColor,
           ),
         ),
       ],

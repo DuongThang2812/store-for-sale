@@ -11,7 +11,7 @@ import { StaggerContainer } from '../../components/motion/MotionPrimitives.jsx';
 
 export function AdminDashboardPage() {
     const state = useAdminData('dashboard');
-    return <><Heading title="Tổng quan nền tảng" text="Các số liệu được tính từ dữ liệu hiện có, không dùng số mẫu."/>
+    return <><Heading title="Tổng quan nền tảng" text="Theo dõi cửa hàng, tài khoản và quyền truy cập."/>
         <DataState state={state}>{data => <><StaggerContainer className="admin-metrics">
             <Metric label="Tổng cửa hàng" value={data.total_shops}/><Metric label="Đang hoạt động" value={data.active_shops}/>
             <Metric label="Tạm khóa" value={data.suspended_shops}/><Metric label="Tài khoản" value={data.total_users}/>
@@ -30,7 +30,7 @@ export { AdminShopDetailPage, AdminUserDetailPage } from './AdminDetailPages.jsx
 
 export function AdminSystemPage() {
     const state = useAdminData('system');
-    return <><Heading title="Tình trạng hệ thống" text="Các chỉ số này phản ánh truy vấn đang chạy, không phải cam kết uptime."/>
+    return <><Heading title="Tình trạng hệ thống" text="Kết quả phản ánh tình trạng hệ thống tại thời điểm kiểm tra."/>
         <DataState state={state}>{data => <><StaggerContainer className="admin-metrics"><Metric label="Cửa hàng" value={data.total_shops}/>
             <Metric label="Tài khoản" value={data.total_users}/><Metric label="Sản phẩm" value={data.total_products}/>
             <Metric label="Bản ghi bán hàng" value={data.total_sales_records}/></StaggerContainer>

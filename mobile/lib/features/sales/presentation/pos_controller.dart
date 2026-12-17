@@ -1,3 +1,5 @@
+import '../../../core/network/request_journal.dart';
+
 import 'package:flutter/foundation.dart';
 
 import '../../../core/errors/app_error.dart';
@@ -9,6 +11,7 @@ class PosController extends ChangeNotifier {
   final SalesRepository salesRepository;
   final String storeId;
 
+  int _searchVersion = 0;
   bool _isLoadingProducts = false;
   List<ProductItem> _products = const [];
   String _searchQuery = '';
@@ -20,6 +23,8 @@ class PosController extends ChangeNotifier {
   bool _isSubmitting = false;
   SaleResult? _lastSaleResult;
   AppError? _error;
+  AppError? _searchError;
+  AppError? get searchError => _searchError;
 
   PosController({required this.salesRepository, required this.storeId});
 
@@ -50,20 +55,31 @@ class PosController extends ChangeNotifier {
 
   /// Tải danh mục mặt hàng theo từ khóa tìm kiếm
   Future<void> loadProducts({String? query}) async {
+    final version = ++_searchVersion;
     _isLoadingProducts = true;
     _searchQuery = query ?? '';
+    _searchError = null;
     _error = null;
     notifyListeners();
 
     try {
-      _products = await salesRepository.getProducts(storeId, query: query);
+      final rows = await salesRepository.getProducts(storeId, query: query);
+      if (version != _searchVersion) return;
+      _products = rows
+          .map((p) => p.forOperation(purchase: false))
+          .where((p) => p.units.isNotEmpty)
+          .toList();
     } on AppError catch (e) {
-      _error = e;
+      if (version == _searchVersion) _searchError = _error = e;
     } catch (e) {
-      _error = AppError.fromException(e);
+      if (version == _searchVersion) {
+        _searchError = _error = AppError.fromException(e);
+      }
     } finally {
-      _isLoadingProducts = false;
-      notifyListeners();
+      if (version == _searchVersion) {
+        _isLoadingProducts = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -166,10 +182,7 @@ class PosController extends ChangeNotifier {
     _error = null;
     notifyListeners();
 
-    final now = DateTime.now().millisecondsSinceEpoch;
-    final requestId =
-        customRequestId ??
-        'req-sale-$now-${(now ^ 0x5DEECE66D).toRadixString(16).padLeft(8, '0')}';
+    final requestId = customRequestId ?? newRequestId();
 
     final intent = SaleIntent(
       storeId: storeId,

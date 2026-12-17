@@ -2,12 +2,14 @@
 /// Khớp 100% với hợp đồng API đã thống nhất ở Phần 1.
 class StorePermissions {
   final bool canSell;
+  final bool canManageDebt;
   final bool canManageInventory;
   final bool canViewReports;
   final bool canManageStaff;
 
   const StorePermissions({
     required this.canSell,
+    this.canManageDebt = false,
     required this.canManageInventory,
     required this.canViewReports,
     required this.canManageStaff,
@@ -16,7 +18,11 @@ class StorePermissions {
   factory StorePermissions.fromJson(Map<String, dynamic> json) {
     return StorePermissions(
       canSell: json['canSell'] as bool? ?? false,
-      canManageInventory: json['canManageInventory'] as bool? ?? false,
+      canManageDebt: json['canManageDebt'] as bool? ?? false,
+      canManageInventory:
+          json['canReceiveStock'] as bool? ??
+          json['canManageInventory'] as bool? ??
+          false,
       canViewReports: json['canViewReports'] as bool? ?? false,
       canManageStaff: json['canManageStaff'] as bool? ?? false,
     );
@@ -24,6 +30,7 @@ class StorePermissions {
 
   Map<String, dynamic> toJson() => {
     'canSell': canSell,
+    'canManageDebt': canManageDebt,
     'canManageInventory': canManageInventory,
     'canViewReports': canViewReports,
     'canManageStaff': canManageStaff,
@@ -58,7 +65,7 @@ class StoreDto {
 
   bool get isOwner => role == 'owner';
   bool get canReceiveStock => isOwner || permissions.canManageInventory;
-  bool get canManageDebt => isOwner || permissions.canSell;
+  bool get canManageDebt => isOwner || permissions.canManageDebt;
   bool get canViewReports => isOwner || permissions.canViewReports;
 
   factory StoreDto.fromJson(Map<String, dynamic> json) {
@@ -67,7 +74,10 @@ class StoreDto {
       name: json['name'] as String? ?? '',
       slug: json['slug'] as String? ?? '',
       role: json['role'] as String? ?? 'staff',
-      storeType: json['storeType'] as String? ?? 'groceries',
+      storeType:
+          json['businessType'] as String? ??
+          json['storeType'] as String? ??
+          'groceries',
       currency: json['currency'] as String? ?? 'VND',
       timezone: json['timezone'] as String? ?? 'Asia/Ho_Chi_Minh',
       createdAt: json['createdAt'] != null

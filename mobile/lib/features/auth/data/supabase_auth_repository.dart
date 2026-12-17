@@ -137,6 +137,162 @@ class SupabaseAuthRepository implements AuthRepository {
     _controller.add(null);
   }
 
+  @override
+  Future<void> sendPasswordResetEmail(
+    String email, {
+    String? redirectTo,
+    String? captchaToken,
+  }) async {
+    try {
+      final normalized = email.trim().toLowerCase();
+      if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(normalized)) {
+        throw const AppError(
+          code: 'INVALID_EMAIL',
+          message: 'Vui lòng nhập địa chỉ email hợp lệ.',
+        );
+      }
+      await _supabase.auth.resetPasswordForEmail(
+        normalized,
+        redirectTo: redirectTo,
+        captchaToken: captchaToken,
+      );
+    } on AuthException catch (e) {
+      final lower = e.message.toLowerCase();
+      if (e.statusCode == '429' ||
+          lower.contains('rate') ||
+          lower.contains('over_email_send_rate_limit') ||
+          lower.contains('too many')) {
+        throw const AppError(
+          code: 'RATE_LIMITED',
+          message: 'Bạn đã yêu cầu gửi email quá nhiều lần. Vì lý do an toàn, vui lòng chờ 1–2 phút rồi thử lại.',
+          details: '429',
+        );
+      }
+      if (lower.contains('60 seconds') || lower.contains('cooldown')) {
+        throw const AppError(
+          code: 'RATE_LIMITED',
+          message:
+              'Vui lòng chờ ít nhất 60 giây trước khi yêu cầu gửi lại mã mới.',
+        );
+      }
+      throw AppError(
+        code: 'AUTH_ERROR',
+        message: _mapAuthErrorMessage(e.message),
+        details: e.statusCode,
+      );
+    } catch (e) {
+      if (e is AppError) rethrow;
+      throw AppError.fromException(e);
+    }
+  }
+
+  @override
+  Future<AuthUser?> verifyRecoveryOtp(
+    String email,
+    String token, {
+    String? captchaToken,
+  }) async {
+    final normalizedEmail = email.trim().toLowerCase();
+    final normalizedToken = token.trim();
+
+    if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(normalizedEmail)) {
+      throw const AppError(
+        code: 'INVALID_EMAIL',
+        message: 'Vui lòng nhập địa chỉ email hợp lệ.',
+      );
+    }
+    if (normalizedToken.isEmpty) {
+      throw const AppError(
+        code: 'INVALID_OTP',
+        message: 'Vui lòng nhập mã xác nhận OTP.',
+      );
+    }
+    if (!RegExp(r'^[0-9]{8}$').hasMatch(normalizedToken)) {
+      throw const AppError(
+        code: 'INVALID_OTP',
+        message: 'Mã xác nhận OTP phải gồm 8 chữ số.',
+      );
+    }
+
+    try {
+      final res = await _supabase.auth.verifyOTP(
+        email: normalizedEmail,
+        token: normalizedToken,
+        type: OtpType.recovery,
+        captchaToken: captchaToken,
+      );
+      final user = res.user;
+      if (user == null) {
+        throw const AppError(
+          code: 'INVALID_OTP',
+          message: 'Mã xác nhận không đúng hoặc đã hết hạn. Vui lòng thử lại.',
+        );
+      }
+      return _mapUser(user, res.session?.accessToken);
+    } on AuthException catch (e) {
+      final lower = e.message.toLowerCase();
+      if (lower.contains('invalid') || lower.contains('token')) {
+        throw const AppError(
+          code: 'INVALID_OTP',
+          message: 'Mã xác nhận không đúng, đã hết hạn hoặc đã được sử dụng. Vui lòng kiểm tra lại hoặc yêu cầu mã mới.',
+        );
+      }
+      if (lower.contains('expired')) {
+        throw const AppError(
+          code: 'OTP_EXPIRED',
+          message:
+              'Mã xác nhận đã hết hạn (sau 10 phút). Vui lòng yêu cầu mã mới.',
+        );
+      }
+      throw AppError(
+        code: 'INVALID_OTP',
+        message: _mapAuthErrorMessage(e.message),
+        details: e.statusCode,
+      );
+    } catch (e) {
+      if (e is AppError) rethrow;
+      throw AppError.fromException(e);
+    }
+  }
+
+  @override
+  Future<void> updatePassword(String newPassword) async {
+    final trimmed = newPassword.trim();
+    if (trimmed.length < 8 || trimmed.length > 72) {
+      throw const AppError(
+        code: 'WEAK_PASSWORD',
+        message: 'Mật khẩu phải có từ 8 đến 72 ký tự.',
+      );
+    }
+    final hasLetter = RegExp(r'[a-zA-Z]').hasMatch(trimmed);
+    final hasDigit = RegExp(r'[0-9]').hasMatch(trimmed);
+    if (!hasLetter || !hasDigit) {
+      throw const AppError(
+        code: 'WEAK_PASSWORD',
+        message: 'Mật khẩu phải bao gồm cả chữ và số.',
+      );
+    }
+
+    try {
+      await _supabase.auth.updateUser(UserAttributes(password: trimmed));
+      try {
+        await _supabase.auth.signOut(scope: SignOutScope.others);
+      } catch (_) {}
+      try {
+        await _supabase.auth.signOut(scope: SignOutScope.local);
+      } catch (_) {}
+    } on AuthException catch (e) {
+      throw AppError(
+        code: 'UPDATE_PASSWORD_FAILED',
+        message: _mapAuthErrorMessage(e.message),
+        details: e.statusCode,
+      );
+    } catch (e) {
+      if (e is AppError) rethrow;
+      throw AppError.fromException(e);
+    }
+  }
+
   AuthUser _mapUser(User user, String? token) {
     final metadata = user.userMetadata;
     final name =

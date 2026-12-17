@@ -72,7 +72,7 @@ export function ResetPasswordPage() {
 
             // If user explicitly navigated to OTP mode or there are NO recovery parameters in URL
             if (isExplicitOtpMode || !hasRecoverySignal) {
-                if (active) setStatus(isOtpRecoveryEnabled() ? 'otp_entry' : 'expired');
+                if (active) setStatus(isOtpRecoveryEnabled() ? 'otp_entry' : 'request_link');
                 return;
             }
 
@@ -335,6 +335,12 @@ export function ResetPasswordPage() {
                     </>
                 )}
 
+                {status === 'request_link' && <section>
+                    <h1>Đặt lại mật khẩu bằng email</h1>
+                    <p>BIN POS đang dùng liên kết qua email. Hãy mở liên kết mới nhất trong cùng trình duyệt đã gửi yêu cầu.</p>
+                    <Link className="button primary full" to="/login?mode=forgot">Yêu cầu liên kết</Link>
+                    <Link className="button secondary full" to="/login">Quay lại đăng nhập</Link>
+                </section>}
                 {status === 'expired' && (
                     <div style={{ textAlign: 'center' }}>
                         <div className="session-logo-badge" style={{ background: '#fef2f2', color: '#dc2626', margin: '0 auto 16px' }}>

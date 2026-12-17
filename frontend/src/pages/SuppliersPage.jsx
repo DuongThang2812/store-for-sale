@@ -12,6 +12,7 @@ export function SuppliersPage() {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const [success, setSuccess] = useState('');
+    const [reload, setReload] = useState(0);
     const loading = result.storeId !== store.id;
     const rows = loading ? [] : result.rows;
 
@@ -19,9 +20,9 @@ export function SuppliersPage() {
         let active = true;
         supplierService.list(store.id, { limit: 200 })
             .then(rows => { if (active) setResult({ storeId: store.id, rows }); })
-            .catch(() => { if (active) { setResult({ storeId: store.id, rows: [] }); setError('Chưa tải được nhà cung cấp. Vui lòng thử lại.'); } });
+            .catch(() => { if (active) { setResult({ storeId: store.id, rows: [], failed: true }); setError('Chưa tải được nhà cung cấp. Vui lòng thử lại.'); } });
         return () => { active = false; };
-    }, [store.id]);
+    }, [store.id, reload]);
 
     async function submit(event) {
         event.preventDefault();
@@ -44,7 +45,7 @@ export function SuppliersPage() {
                 {field('address', 'Địa chỉ', 300, 'Chợ đầu mối / địa chỉ kho')}{field('note', 'Ghi chú', 500, 'Mặt hàng chính, lịch giao hàng...')}
                 <button className="button primary" disabled={busy || !draft.name.trim()}>{busy ? 'Đang lưu…' : 'Lưu nhà cung cấp'}</button>
             </form></StaggerItem>}
-            <StaggerItem as="section" className="panel master-data-list"><h2><Truck size={22}/> Danh sách của {store.name}</h2>{loading ? <p role="status">Đang tải nhà cung cấp…</p> : rows.length ? <ul>{rows.map(row => <li key={row.id}><strong>{row.name}</strong>{row.phone && <span><Phone size={14}/> {row.phone}</span>}{row.address && <small><MapPin size={14}/> {row.address}</small>}</li>)}</ul> : <Empty icon={Truck} title="Chưa có nhà cung cấp nào" text="Lưu nhà cung cấp giúp đối chiếu nguồn hàng và giá nhập nhanh hơn."/>}</StaggerItem>
+            <StaggerItem as="section" className="panel master-data-list"><h2><Truck size={22}/> Danh sách của {store.name}</h2>{loading ? <p role="status">Đang tải nhà cung cấp…</p> : result.failed ? <button className="button secondary" type="button" onClick={() => { setError(''); setResult({ storeId: null, rows: [] }); setReload(n => n + 1); }}>Thử tải lại</button> : rows.length ? <ul>{rows.map(row => <li key={row.id}><strong>{row.name}</strong>{row.phone && <span><Phone size={14}/> {row.phone}</span>}{row.address && <small><MapPin size={14}/> {row.address}</small>}</li>)}</ul> : <Empty icon={Truck} title="Chưa có nhà cung cấp nào" text="Lưu nhà cung cấp giúp đối chiếu nguồn hàng và giá nhập nhanh hơn."/>}</StaggerItem>
         </StaggerContainer>
     </>;
 }

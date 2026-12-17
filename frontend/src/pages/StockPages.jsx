@@ -23,6 +23,25 @@ import { useListWindow } from '../hooks/useListWindow';
 import { ListMore } from '../components/ListMore';
 
 const groupIcons = { snacks: Cookie, drinks: GlassWater, beer: Beer, spices: Sprout, seeds: Wheat, tobacco: Boxes, fruit: Apple };
+function CatalogFilter({ products, value, onChange, businessType }) {
+    const categories = useMemo(() => [...new Set(products.map(p => p.category).filter(Boolean))]
+        .sort((a, b) => a.localeCompare(b, 'vi')), [products]);
+    return <label className="field">Danh mục hoặc quy cách
+        <select value={value} onChange={e => onChange(e.target.value)}>
+            <option value="all">Tất cả mặt hàng</option>
+            {categories.length > 0 && <optgroup label="Danh mục của cửa hàng">
+                {categories.map(c => <option key={c} value={'cat:' + c}>{c}</option>)}
+            </optgroup>}
+            <optgroup label="Quy cách nhập">
+                {productGroupsForBusiness(businessType).map(g => <option key={g.id} value={g.id}>{g.id === 'spices' ? 'Theo đơn vị' : g.label}</option>)}
+                <option value="other">Chưa có quy cách</option>
+            </optgroup>
+        </select>
+    </label>;
+}
+const matchesGroup = (p, group) => group === 'all' || (group.startsWith('cat:')
+    ? p.category === group.slice(4) : (p.pricing?.group || p.draftGroup || 'other') === group);
+
 const lowStockLimit = product => product.lowStockThreshold ?? (isWeightedProduct(product) ? product.pricing.group === 'fruit' ? 5000 : 500 : 5);
 
 export function ImportPage() {
@@ -78,7 +97,7 @@ export function ImportExistingPage() {
     useEffect(() => { if (!undo) return; const timer = setTimeout(() => setUndo(''), 12000); return () => clearTimeout(timer); }, [undo]);
     const product = products.find(p => p.id === selected && p.isActive);
     const { found, deferredQuery } = useProductSearch(products, query);
-    const shown = useMemo(() => found.filter(p => p.isActive && (group === 'all' || (p.pricing?.group || 'other') === group)), [found, group]);
+    const shown = useMemo(() => found.filter(p => p.isActive && matchesGroup(p, group)), [found, group]);
     const { visible, showMore, hasMore } = useListWindow(shown, JSON.stringify([deferredQuery, group]));
     return <>
         <PageHeading title="Nhập thêm hàng" description="Chọn hàng, đơn vị nhập và giá của lần nhập này." back="/import"/>
@@ -88,14 +107,7 @@ export function ImportExistingPage() {
             <StaggerItem as="section" className="panel selection-panel">
                 <h2><span className="step-number">1</span> Chọn mặt hàng</h2>
                 <SearchBox value={query} onChange={setQuery}/>
-                <label className="field">
-                    Nhóm hàng
-                    <select value={group} onChange={e => setGroup(e.target.value)}>
-                        <option value="all">Tất cả nhóm hàng</option>
-                        {productGroupsForBusiness(businessType).map(g => <option key={g.id} value={g.id}>{g.id === 'spices' ? 'Bán theo đơn vị / Gia vị' : g.label}</option>)}
-                        <option value="other">Hàng khác / chưa phân nhóm</option>
-                    </select>
-                </label>
+                <CatalogFilter products={products} value={group} onChange={setGroup} businessType={businessType}/>
                 <div className="selection-list">
                     {visible.map(item => (
                         <button className={selected === item.id ? 'selected' : ''} onClick={() => setSelected(item.id)} key={item.id}>
@@ -313,7 +325,7 @@ export function InventoryPage() {
     const [query, setQuery] = useState('');
     const [group, setGroup] = useState('all');
     const { found, deferredQuery } = useProductSearch(products, query);
-    const shown = useMemo(() => found.filter(p => (group === 'all' || (p.pricing?.group || p.draftGroup || 'other') === group) && (filter === 'inactive' ? !p.isActive : p.isActive && (filter === 'all' || (filter === 'low' && p.stock > 0 && p.stock <= lowStockLimit(p)) || (filter === 'out' && p.stock === 0)))), [found, group, filter]);
+    const shown = useMemo(() => found.filter(p => matchesGroup(p, group) && (filter === 'inactive' ? !p.isActive : p.isActive && (filter === 'all' || (filter === 'low' && p.stock > 0 && p.stock <= lowStockLimit(p)) || (filter === 'out' && p.stock === 0)))), [found, group, filter]);
     const { visible, showMore, hasMore } = useListWindow(shown, JSON.stringify([deferredQuery, group, filter]));
     const filters = useMemo(() => [{ id: 'all', label: 'Tất cả', count: products.filter(p => p.isActive).length }, { id: 'low', label: 'Sắp hết', count: products.filter(p => p.isActive && p.stock > 0 && p.stock <= lowStockLimit(p)).length }, { id: 'out', label: 'Đã hết', count: products.filter(p => p.isActive && !p.stock).length }, { id: 'inactive', label: 'Ngừng bán', count: products.filter(p => !p.isActive).length }], [products]);
     return <>
@@ -325,7 +337,7 @@ export function InventoryPage() {
                 <SearchBox value={query} onChange={setQuery}/>
                 <button className="button secondary" onClick={() => exportCsv('kho-hang.csv', productCsvRows(products))}><Download size={19}/> Tải danh sách</button>
             </div>
-            <label className="field">Nhóm hàng<select value={group} onChange={e => setGroup(e.target.value)}><option value="all">Tất cả nhóm hàng</option>{productGroupsForBusiness(businessType).map(g => <option key={g.id} value={g.id}>{g.id === 'spices' ? 'Bán theo đơn vị / Gia vị' : g.label}</option>)}<option value="other">Hàng khác / chưa phân nhóm</option></select></label>
+            <CatalogFilter products={products} value={group} onChange={setGroup} businessType={businessType}/>
             <div className="filter-tabs">{filters.map(f => <button key={f.id} aria-pressed={filter === f.id} className={filter === f.id ? 'selected' : ''} onClick={() => setFilter(f.id)}>{f.label}<span>{f.count}</span></button>)}</div>
             <div className="inventory-table-head"><span>Mặt hàng</span><span>Giá bán</span><span>Còn lại</span><span/></div>
             {visible.map(p => (

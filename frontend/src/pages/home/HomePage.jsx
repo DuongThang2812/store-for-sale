@@ -36,8 +36,10 @@ export function HomePage() {
     const lowStockItems = ownerCloud ? dashboard.data?.lowStockProducts ?? [] : lowStock;
     const lowStockCount = ownerCloud ? totals ? totals.lowStockCount + totals.outOfStockCount : '—' : lowStock.length;
     const debtCustomers = ownerCloud ? dashboard.data?.debtCustomerCount : customers.filter(c => c.totalDebt > 0).length;
-    const activeCount = useMemo(() => products.filter(p => p.isActive).length, [products]);
-    const isNewStore = products.length === 0 && entries.length === 0;
+    const productCount = useMemo(() => products.filter(p => p.isActive).length, [products]);
+    const pendingShop = useActiveShopStore(s => Boolean(s.loading || s.error));
+    const activeCount = pendingShop ? '—' : productCount;
+    const isNewStore = !pendingShop && products.length === 0 && entries.length === 0;
     const date = new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' });
 
     return (
@@ -81,7 +83,7 @@ export function HomePage() {
                             <span>Khách nợ</span>
                             <ArrowUpRight size={18}/>
                         </div>
-                        <div className="stat-value">{debt === undefined ? '0 ₫' : formatCurrency(debt)}</div>
+                        <div className="stat-value">{debt === undefined ? '—' : formatCurrency(debt)}</div>
                         <div className="stat-bottom">
                             <span>{debtCustomers ?? '—'} khách</span>
                             <span className="text-link">Xem sổ nợ <ArrowRight size={15}/></span>

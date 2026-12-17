@@ -1,10 +1,16 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../../../core/config/app_config.dart';
 
 import '../../../core/widgets/app_button.dart';
 import '../data/auth_repository_impl.dart';
 import '../domain/auth_repository.dart';
 import '../domain/auth_state.dart';
 import 'auth_controller.dart';
+import 'password_recovery_screen.dart';
 
 /// Màn hình Đăng nhập & Đăng ký (Phần 3).
 ///
@@ -131,6 +137,36 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  Future<void> _openRecovery() async {
+    try {
+      if (await const MethodChannel('bin/recovery')
+              .invokeMethod<bool>('openRecovery') ==
+          true) {
+        return;
+      }
+    } on PlatformException {
+      // A device without a browser can still copy the public URL.
+    } on MissingPluginException {
+      // Widget tests and other hosts.
+    }
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Đặt lại mật khẩu trên web'),
+        content: const SelectableText(
+          'Mở https://tap-hoa-bin.pages.dev/login?mode=forgot trong trình duyệt, nhập email và mở liên kết trong cùng trình duyệt. Sau đó quay lại ứng dụng để đăng nhập.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Đóng'),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _onDevTestLogin() {
     if (widget.authRepository is AuthRepositoryImpl) {
       (widget.authRepository as AuthRepositoryImpl).setSession(
@@ -156,7 +192,6 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -196,12 +231,11 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 16),
                     const Text(
-                      'TẠP HÓA BIN',
+                      'BIN POS',
                       style: TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 1.0,
-                        color: Color(0xFF0F172A),
                       ),
                       textAlign: TextAlign.center,
                     ),
@@ -210,10 +244,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       _isSignUp
                           ? 'Đăng ký tài khoản để bắt đầu quản lý cửa hàng'
                           : 'Đăng nhập vào hệ thống quản lý bán lẻ',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: Color(0xFF64748B),
-                      ),
+                      style: const TextStyle(fontSize: 13),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 24),
@@ -222,7 +253,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     Container(
                       padding: const EdgeInsets.all(4),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
+                        color: Theme.of(context)
+                            .colorScheme
+                            .surfaceContainerHighest,
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Row(
@@ -303,7 +336,6 @@ class _LoginScreenState extends State<LoginScreen> {
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
-                          color: Color(0xFF334155),
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -330,7 +362,6 @@ class _LoginScreenState extends State<LoginScreen> {
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF334155),
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -359,7 +390,6 @@ class _LoginScreenState extends State<LoginScreen> {
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF334155),
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -368,9 +398,17 @@ class _LoginScreenState extends State<LoginScreen> {
                       controller: _passwordController,
                       obscureText: _obscurePassword,
                       decoration: InputDecoration(
-                        hintText: 'Tối thiểu 6 ký tự',
+                        hintText: 'Nhập mật khẩu',
+                        helperText: _isSignUp
+                            ? 'Từ 8 ký tự, có chữ và số. Tối đa 72 byte.'
+                            : null,
+                        helperMaxLines: 4,
+                        errorMaxLines: 4,
                         prefixIcon: const Icon(Icons.lock_outline, size: 20),
                         suffixIcon: IconButton(
+                          tooltip: _obscurePassword
+                              ? 'Hiện mật khẩu'
+                              : 'Ẩn mật khẩu',
                           icon: Icon(
                             _obscurePassword
                                 ? Icons.visibility_off_outlined
@@ -387,12 +425,54 @@ class _LoginScreenState extends State<LoginScreen> {
                       validator: (v) {
                         final val = v ?? '';
                         if (val.isEmpty) return 'Vui lòng nhập mật khẩu.';
-                        if (val.length < 6) {
-                          return 'Mật khẩu phải có ít nhất 6 ký tự.';
+                        if (_isSignUp &&
+                            (val.length < 8 ||
+                                utf8.encode(val).length > 72 ||
+                                !RegExp('[a-zA-Z]').hasMatch(val) ||
+                                !RegExp('[0-9]').hasMatch(val))) {
+                          return 'Cần ít nhất 8 ký tự, gồm chữ và số, tối đa 72 byte.';
                         }
                         return null;
                       },
                     ),
+                    if (!_isSignUp) ...[
+                      const SizedBox(height: 8),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          key: const ValueKey('btn_forgot_password'),
+                          style: TextButton.styleFrom(
+                            padding: EdgeInsets.zero,
+                            minimumSize: const Size(50, 48),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          onPressed: () {
+                            if (!AppConfig.fromEnvironment()
+                                .isOtpRecoveryEnabled) {
+                              _openRecovery();
+                              return;
+                            }
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (context) => PasswordRecoveryScreen(
+                                  authRepository: widget.authRepository,
+                                  authController: widget.authController,
+                                  initialEmail: _emailController.text.trim(),
+                                ),
+                              ),
+                            );
+                          },
+                          child: const Text(
+                            'Quên mật khẩu?',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF059669),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 24),
 
                     // Nút Đăng nhập / Đăng ký
@@ -417,7 +497,6 @@ class _LoginScreenState extends State<LoginScreen> {
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFF94A3B8),
                             ),
                           ),
                         ),
@@ -437,16 +516,15 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 24),
 
                     // Nút Phiên thử nghiệm offline
-                    TextButton.icon(
-                      icon: const Icon(Icons.science_outlined, size: 18),
-                      label: const Text(
-                        'Vào phiên kiểm thử (Demo Test Session)',
+                    if (widget.authRepository is AuthRepositoryImpl)
+                      TextButton.icon(
+                        icon: const Icon(Icons.science_outlined, size: 18),
+                        label: const Text('Dùng thử ngoại tuyến'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: const Color(0xFF64748B),
+                        ),
+                        onPressed: _onDevTestLogin,
                       ),
-                      style: TextButton.styleFrom(
-                        foregroundColor: const Color(0xFF64748B),
-                      ),
-                      onPressed: _onDevTestLogin,
-                    ),
                   ],
                 ),
               ),
@@ -468,7 +546,9 @@ class _LoginScreenState extends State<LoginScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 8),
         decoration: BoxDecoration(
-          color: isActive ? Colors.white : Colors.transparent,
+          color: isActive
+              ? Theme.of(context).colorScheme.surface
+              : Colors.transparent,
           borderRadius: BorderRadius.circular(8),
           boxShadow: isActive
               ? const [
@@ -485,7 +565,9 @@ class _LoginScreenState extends State<LoginScreen> {
           style: TextStyle(
             fontSize: 13,
             fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
-            color: isActive ? const Color(0xFF0F172A) : const Color(0xFF64748B),
+            color: isActive
+                ? Theme.of(context).colorScheme.onSurface
+                : Theme.of(context).colorScheme.onSurfaceVariant,
           ),
           textAlign: TextAlign.center,
         ),

@@ -1,3 +1,5 @@
+import '../../../core/network/request_journal.dart';
+
 import 'package:flutter/foundation.dart';
 
 import '../../../core/errors/app_error.dart';
@@ -15,6 +17,9 @@ class DebtController extends ChangeNotifier {
   bool _isSubmitting = false;
   DebtPaymentResult? _lastPaymentResult;
   AppError? _error;
+  AppError? _loadError;
+  AppError? get loadError => _loadError;
+  int _loadVersion = 0;
 
   DebtController({required this.salesRepository, required this.storeId});
 
@@ -45,19 +50,26 @@ class DebtController extends ChangeNotifier {
 
   /// Tải danh sách khách hàng có dư nợ
   Future<void> loadDebtors() async {
+    final version = ++_loadVersion;
+    _loadError = null;
     _isLoading = true;
     _error = null;
     notifyListeners();
 
     try {
-      _debtors = await salesRepository.getDebtors(storeId);
+      final next = await salesRepository.getDebtors(storeId);
+      if (version == _loadVersion) _debtors = next;
     } on AppError catch (e) {
-      _error = e;
+      if (version == _loadVersion) _loadError = _error = e;
     } catch (e) {
-      _error = AppError.fromException(e);
+      if (version == _loadVersion) {
+        _loadError = _error = AppError.fromException(e);
+      }
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      if (version == _loadVersion) {
+        _isLoading = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -93,10 +105,7 @@ class DebtController extends ChangeNotifier {
     _error = null;
     notifyListeners();
 
-    final now = DateTime.now().millisecondsSinceEpoch;
-    final requestId =
-        customRequestId ??
-        'req-debt-$now-${(now ^ 0x5DEECE66D).toRadixString(16).padLeft(8, '0')}';
+    final requestId = customRequestId ?? newRequestId();
 
     final intent = DebtPaymentIntent(
       storeId: storeId,

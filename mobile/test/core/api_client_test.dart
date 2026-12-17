@@ -81,7 +81,10 @@ void main() {
         sentReq.headers['authorization'],
         equals('Bearer jwt_super_secret_token'),
       );
-      expect(sentReq.headers['x-correlation-id'], isNotNull);
+      expect(
+        sentReq.headers['x-correlation-id'],
+        matches(RegExp(r'^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$')),
+      );
       expect(res.data?['storeCount'], equals(2));
     });
 

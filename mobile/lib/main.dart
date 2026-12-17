@@ -31,8 +31,10 @@ void main() async {
   InventoryRepository inventoryRepository;
   ReportRepository reportRepository;
 
-  if (config.isConfigured) {
+  const demo = bool.fromEnvironment('BIN_DEMO');
+  if (!demo) {
     try {
+      if (!config.isConfigured) throw StateError('Missing configuration');
       await Supabase.initialize(
         url: config.supabaseUrl,
         // ignore: deprecated_member_use
@@ -51,10 +53,20 @@ void main() async {
       inventoryRepository = InventoryRepositoryImpl(supabaseClient: client);
       reportRepository = ReportRepositoryImpl(supabaseClient: client);
     } catch (_) {
-      authRepository = AuthRepositoryImpl();
-      salesRepository = MockSalesRepository();
-      inventoryRepository = MockInventoryRepository();
-      reportRepository = MockReportRepository();
+      runApp(
+        const MaterialApp(
+          home: Scaffold(
+            body: SafeArea(
+              child: Center(
+                child: Text(
+                  'Không thể kết nối cửa hàng. Kiểm tra cấu hình và mở lại ứng dụng.',
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      return;
     }
   } else {
     authRepository = AuthRepositoryImpl();

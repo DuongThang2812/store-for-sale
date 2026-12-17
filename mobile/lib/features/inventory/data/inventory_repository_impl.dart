@@ -1,3 +1,5 @@
+import '../../../core/network/request_journal.dart';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/errors/app_error.dart';
@@ -19,9 +21,10 @@ class InventoryRepositoryImpl implements InventoryRepository {
   @override
   Future<ReceiveStockResult> receiveStock(ReceiveStockIntent intent) async {
     try {
-      final res = await _supabase.rpc(
+      final res = await submitOnce(
+        _supabase,
         'receive_stock',
-        params: intent.toRpcParams(),
+        intent.toRpcParams(),
       );
       return ReceiveStockResult.fromRpc(res);
     } on PostgrestException catch (e) {
@@ -38,9 +41,10 @@ class InventoryRepositoryImpl implements InventoryRepository {
   @override
   Future<AdjustStockResult> adjustStock(AdjustStockIntent intent) async {
     try {
-      final res = await _supabase.rpc(
+      final res = await submitOnce(
+        _supabase,
         'adjust_stock',
-        params: intent.toRpcParams(),
+        intent.toRpcParams(),
       );
       return AdjustStockResult.fromRpc(res);
     } on PostgrestException catch (e) {
@@ -57,9 +61,10 @@ class InventoryRepositoryImpl implements InventoryRepository {
   @override
   Future<InventoryCountResult> countStock(InventoryCountIntent intent) async {
     try {
-      final res = await _supabase.rpc(
+      final res = await submitOnce(
+        _supabase,
         'record_inventory_count_reviewed',
-        params: intent.toRpcParams(),
+        intent.toRpcParams(),
       );
       return InventoryCountResult.fromRpc(res);
     } on PostgrestException catch (e) {

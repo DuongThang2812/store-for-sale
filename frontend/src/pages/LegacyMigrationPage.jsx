@@ -71,7 +71,7 @@ export function LegacyMigrationPage() {
     const report = prepared?.report;
     const blocking = !!(report?.review.debtDiscrepancies.length || report?.review.orphanOutstandingCustomerCount);
     return <>
-        <PageHeading title="Chuyển dữ liệu từ máy lên DB" description="Giữ nguyên lịch sử cũ, đưa tồn kho và số nợ hiện tại sang cửa hàng đã chọn." back="/account"/>
+        <PageHeading title="Chuyển dữ liệu từ máy vào cửa hàng" description="Giữ nguyên lịch sử cũ, đưa tồn kho và số nợ hiện tại sang cửa hàng đã chọn." back="/account"/>
         <motion.div className="info-box" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}>
             <ShieldCheck size={23}/>
             <div>

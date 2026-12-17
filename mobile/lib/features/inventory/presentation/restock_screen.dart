@@ -65,8 +65,9 @@ class _RestockScreenState extends State<RestockScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                runSpacing: 8,
                 children: [
                   const Text(
                     'Chọn mặt hàng nhập kho',
@@ -128,9 +129,10 @@ class _RestockScreenState extends State<RestockScreen> {
   void _showItemDetailsDialog(ProductItem product) {
     final qtyController = TextEditingController(text: '10');
     final costController = TextEditingController(
-      text: (product.units.first.salePrice ~/ 1.2).toString(),
+      text: product.units.first.purchasePrice?.toString() ?? '',
     );
     var selectedUnit = product.units.first;
+    String? costError;
 
     showDialog(
       context: context,
@@ -147,10 +149,7 @@ class _RestockScreenState extends State<RestockScreen> {
                     if (product.units.length > 1) ...[
                       const Text(
                         'Đơn vị quy đổi:',
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: Color(0xFF64748B),
-                        ),
+                        style: TextStyle(fontSize: 13),
                       ),
                       const SizedBox(height: 6),
                       Wrap(
@@ -164,8 +163,8 @@ class _RestockScreenState extends State<RestockScreen> {
                               if (val) {
                                 setDialogState(() {
                                   selectedUnit = u;
-                                  costController.text = (u.salePrice ~/ 1.2)
-                                      .toString();
+                                  costController.text =
+                                      u.purchasePrice?.toString() ?? '';
                                 });
                               }
                             },
@@ -191,6 +190,7 @@ class _RestockScreenState extends State<RestockScreen> {
                       controller: costController,
                       keyboardType: TextInputType.number,
                       decoration: InputDecoration(
+                        errorText: costError,
                         labelText: 'Giá nhập 1 ${selectedUnit.name} (VNĐ) *',
                         border: const OutlineInputBorder(),
                       ),
@@ -207,7 +207,13 @@ class _RestockScreenState extends State<RestockScreen> {
                   onPressed: () {
                     final qty = double.tryParse(qtyController.text.trim()) ?? 0;
                     final cost = int.tryParse(costController.text.trim()) ?? 0;
-                    if (qty <= 0 || cost <= 0) return;
+                    if (qty <= 0 || !qty.isFinite || cost <= 0) {
+                      setDialogState(
+                        () =>
+                            costError = 'Nhập số lượng và giá nhập lớn hơn 0.',
+                      );
+                      return;
+                    }
 
                     widget.restockController.addItem(
                       product,
@@ -236,6 +242,11 @@ class _RestockScreenState extends State<RestockScreen> {
         title: const Text('Nhập hàng'),
         actions: [
           IconButton(
+            icon: const Icon(Icons.refresh_rounded),
+            tooltip: 'Tải lại',
+            onPressed: () => ctrl.initialize(),
+          ),
+          IconButton(
             icon: const Icon(Icons.add_shopping_cart_rounded),
             tooltip: 'Chọn hàng nhập',
             onPressed: _showAddProductDialog,
@@ -249,9 +260,9 @@ class _RestockScreenState extends State<RestockScreen> {
             return const AppLoadingView(message: 'Đang tải thông tin...');
           }
 
-          if (ctrl.error != null && ctrl.items.isEmpty) {
+          if (ctrl.loadError != null) {
             return AppErrorView(
-              message: ctrl.error!.message,
+              message: ctrl.loadError!.message,
               onRetry: () => ctrl.initialize(),
             );
           }
@@ -262,6 +273,8 @@ class _RestockScreenState extends State<RestockScreen> {
               Padding(
                 padding: const EdgeInsets.all(16.0),
                 child: DropdownButtonFormField<SupplierItem>(
+                  isExpanded: true,
+                  key: ObjectKey(ctrl.suppliers),
                   initialValue: ctrl.selectedSupplier,
                   decoration: const InputDecoration(
                     labelText: 'Nhà cung cấp (tùy chọn)',
@@ -310,10 +323,7 @@ class _RestockScreenState extends State<RestockScreen> {
                                         const SizedBox(height: 4),
                                         Text(
                                           '${line.quantity} ${line.unit.name} × ${_formatVnd(line.unitCost)}',
-                                          style: const TextStyle(
-                                            fontSize: 13,
-                                            color: Color(0xFF64748B),
-                                          ),
+                                          style: const TextStyle(fontSize: 13),
                                         ),
                                         const SizedBox(height: 4),
                                         Text(
@@ -321,7 +331,6 @@ class _RestockScreenState extends State<RestockScreen> {
                                           style: const TextStyle(
                                             fontSize: 13,
                                             fontWeight: FontWeight.w600,
-                                            color: Color(0xFF0F172A),
                                           ),
                                         ),
                                       ],
@@ -347,7 +356,7 @@ class _RestockScreenState extends State<RestockScreen> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: Theme.of(context).colorScheme.surface,
                     boxShadow: [
                       BoxShadow(
                         color: Colors.black.withValues(alpha: 0.05),
@@ -358,8 +367,9 @@ class _RestockScreenState extends State<RestockScreen> {
                   ),
                   child: Column(
                     children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        runSpacing: 8,
                         children: [
                           const Text('Tổng tiền nhập dự kiến:'),
                           Text(

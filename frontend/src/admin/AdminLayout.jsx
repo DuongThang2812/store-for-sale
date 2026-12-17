@@ -20,6 +20,9 @@ export function AdminLayout() {
     const location = useLocation();
 
     useLayoutEffect(() => {
+        if (!document.activeElement?.matches('input, textarea, select')) {
+            document.getElementById('admin-main')?.focus({ preventScroll: true });
+        }
         window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     }, [location.pathname]);
 
@@ -68,7 +71,7 @@ export function AdminLayout() {
                         </span>
                     </div>
                 </header>
-                <main id="admin-main" className="admin-main">
+                <main tabIndex={-1} id="admin-main" className="admin-main">
                     <PageTransition routeKey={location.pathname}>
                         <Outlet />
                     </PageTransition>

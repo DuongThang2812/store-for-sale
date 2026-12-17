@@ -20,7 +20,7 @@ export function useOwnerDashboard(entries) {
         };
         const scope = { user, storeId, revision: entries, reload };
         reportService.getDashboard(storeId).then(data => {
-            if (current()) setState({ ...scope, data, error: '' });
+            if (current()) setState({ ...scope, updatedAt: Date.now(), data, error: '' });
         }).catch(() => {
             if (current()) setState({ ...scope, data: null, error: 'Chưa tải được số liệu cửa hàng. Hãy thử lại.' });
         });
@@ -28,5 +28,5 @@ export function useOwnerDashboard(entries) {
     }, [user, storeId, role, dataMode, entries, reload]);
     const matches = reportScopeMatches(state, { user, storeId, role, dataMode, revision: entries }) && state.reload === reload;
     const retry = useCallback(() => setReload(value => value + 1), []);
-    return { data: matches ? state.data : null, error: matches ? state.error : '', retry };
+    return { updatedAt: matches ? state.updatedAt : null, data: matches ? state.data : null, error: matches ? state.error : '', retry };
 }

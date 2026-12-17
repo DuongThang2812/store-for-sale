@@ -1,4 +1,4 @@
-import { memo, useState } from 'react';
+import { memo, useRef, useState } from 'react';
 import { ArrowLeft, Check, Minus, PackageOpen, Plus, Search, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useListWindow } from '../hooks/useListWindow';
@@ -32,11 +32,12 @@ export function PageHeading({ title, description, action, back }) {
 }
 
 export function SearchBox({ value, onChange, placeholder = 'Tìm tên hàng…' }) {
+    const field = useRef(null);
     return (
         <div className="search-box">
             <Search size={21} />
             <input
-                aria-label={placeholder}
+                ref={field} enterKeyHint="search" autoComplete="off" aria-label={placeholder}
                 value={value}
                 onChange={e => onChange(e.target.value)}
                 placeholder={placeholder}
@@ -45,7 +46,7 @@ export function SearchBox({ value, onChange, placeholder = 'Tìm tên hàng…' 
                 <button
                     className="icon-button"
                     aria-label="Xóa tìm kiếm"
-                    onClick={() => onChange('')}
+                    onClick={() => { onChange(''); field.current?.focus(); }}
                     type="button"
                 >
                     <X size={18} />

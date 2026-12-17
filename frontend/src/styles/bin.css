@@ -58,9 +58,6 @@ body .filter-tabs button.selected,.sale-unit-tabs .sale-unit-tab.active {backgro
 .cart-preview .cart-total {background:#e7f6f0;border:0;border-radius:14px;padding:16px}
 .main-content .calculator-screen {background:#e1f4ee;border:1px solid #c4e3db;color:#10483e;border-radius:16px}
 .main-content .calculator-key {border-radius:14px;box-shadow:0 2px 0 #173f3a18}
-.main-content .report-card {border-top:3px solid #4eab99}
-.main-content .report-card:nth-child(3n+2) {border-top-color:#ecae56}
-.main-content .report-card:nth-child(3n) {border-top-color:#7595d9}
 .main-content .activity-row {padding-block:16px;border-color:#e8efef}
 body .modal {border-radius:22px;box-shadow:0 12px 64px #0c323640}
 body .bottom-nav {background:white;border-top:1px solid var(--border);box-shadow:0 -6px 24px #0b3b4310}
@@ -68,7 +65,7 @@ body .bottom-nav {background:white;border-top:1px solid var(--border);box-shadow
 
 /* Store overview */
 .shop-welcome {background:linear-gradient(115deg,#e3f6ef,#cdeee7);position:relative;isolation:isolate;overflow:hidden;border-radius:24px;margin-bottom:20px;padding:clamp(22px,2.6vw,40px);border:1px solid #c6e8df;display:flex;align-items:center;min-height:232px}
-.shop-welcome img {position:absolute;z-index:-1;right:0;bottom:0;width:53%;height:100%;object-fit:fill;mask-image:linear-gradient(90deg,transparent,#000 24%)}
+.shop-welcome img {position:absolute;z-index:-1;right:0;bottom:0;width:53%;height:100%;object-fit:contain;mask-image:linear-gradient(90deg,transparent,#000 24%)}
 .shop-welcome>div {width:52%;min-width:0}
 .shop-welcome h1 {font-size:clamp(28px,3vw,44px);font-weight:800;letter-spacing:-.045em;line-height:1.24;margin:10px 0 6px;color:#0b403b}
 .shop-date,.shop-actions {display:flex;align-items:center;gap:10px}
@@ -154,7 +151,7 @@ body .bottom-nav {background:white;border-top:1px solid var(--border);box-shadow
 @media(hover:hover) and (pointer:fine){
   body .button.primary:hover {background:#075649}
   body .button.secondary:hover {background:#edf9f5}
-  body :is(.product-card,.customer-card,.import-choice,.quick-card,.onboarding-step-card):hover {box-shadow:var(--shadow-md);border-color:#96ccbe;transform:translateY(-2px)}
+  body :is(.product-card,.customer-card,.import-choice,.quick-card,.onboarding-step-card):hover {box-shadow:var(--shadow-md);border-color:#96ccbe;transform:none}
 }
 @media(prefers-reduced-motion:no-preference){
   .shop-welcome img {animation:bin-arrive .38s var(--motion-ease) both}
@@ -172,3 +169,73 @@ body .bottom-nav {background:white;border-top:1px solid var(--border);box-shadow
 .retail-start>svg,.retail-start .button {flex:none}
 .retail-start .button {margin-left:auto}
 @media(max-width:900px){.retail-start{display:grid;gap:12px;padding:20px}.retail-start .button{margin:0}}
+
+/* Retail controls and readable amounts */
+body :is(button,a,input,select,textarea,[tabindex]):focus-visible {
+  outline:3px solid #038775;
+  outline-offset:3px;
+  scroll-margin-block:96px;
+}
+body :is(.cart-total,.report-card,.stat-value,.chart-detail,.confirm-cart-lines) {
+  font-variant-numeric:tabular-nums;
+  overflow-wrap:anywhere;
+}
+body .cart-total {flex-wrap:wrap;gap:8px}
+body .cart-line-name {min-width:0;overflow-wrap:anywhere}
+body .confirm-cart-lines {max-height:38dvh;overflow:auto}
+body .confirm-cart-lines p {padding:8px 0;border-bottom:1px solid var(--border);margin:0}
+body .panel:not(.cart-preview),body .report-card {box-shadow:none}
+body .panel-heading {flex-wrap:wrap;gap:12px}
+body .login-form #password-help {line-height:1.5;font-size:14px;font-weight:500;color:var(--muted)}
+@media (pointer:coarse),(max-width:768px) {
+  body :is(.icon-button,.quantity-control button,.password-field button,.login-form .filter-tabs button) {min-width:44px;min-height:44px}
+  body :is(input,select,textarea):not([type=checkbox],[type=radio]) {font-size:16px}
+  body .login-page .login-form>div {padding:20px;max-width:100%;min-width:0}
+  body .login-page .login-form {padding:16px}
+}
+@media (forced-colors:active) {
+  body :is(.button,.product-card,.nav-item.active,[aria-pressed=true]) {border:2px solid ButtonText}
+  body :focus-visible {outline-color:Highlight}
+}
+
+/* Keep the branded illustration and the sign-in panel separate. */
+@media screen and (prefers-color-scheme:dark) {
+  .login-page,.store-setup {
+    color-scheme:dark;
+    --canvas:#0c1d20;
+    --canvas-subtle:#172d30;
+    --surface:#172d30;
+    --surface-1:#172d30;
+    --surface-subtle:#203b3e;
+    --ink:#f0faf8;
+    --ink-secondary:#d7ebe7;
+    --muted:#b6cecb;
+    --muted-light:#aac3c1;
+    --border:#426161;
+    --border-strong:#688986;
+    --green-dark:#90ecda;
+    --green-light:#15463f;
+    --green-lighter:#153934;
+    color:var(--ink);
+  }
+  body .login-page .login-form, body .store-setup {background:var(--canvas)}
+  body :is(.login-form>div,.store-setup .panel,.login-form .google-auth-btn,.login-form .password-field) {
+    color:var(--ink);background:var(--surface);border-color:var(--border)
+  }
+  body :is(.login-form,.store-setup) :is(.field input,.field select,.button.secondary,.filter-tabs) {
+    color:var(--ink);background:var(--surface-subtle);border-color:var(--border-strong)
+  }
+  body :is(.login-form,.store-setup) :is(.text-link,.icon-button,.field>span,h1) {color:var(--ink)}
+  body :is(.login-form,.store-setup) input::placeholder {color:var(--muted)}
+  body :is(.login-form,.store-setup) .filter-tabs button.selected {background:#076b5d;color:white}
+  body :is(.login-form,.store-setup) [role=alert] {color:#ffd8d5;background:#4a2126}
+}
+
+.login-form .button.full + .button.full {margin-top:12px}
+@media screen and (prefers-color-scheme:dark) {
+  body .login-page .login-form .google-auth-btn:hover:not(:disabled) {
+    background:#264849;
+    color:#f0faf8;
+    border-color:#90ecda;
+  }
+}

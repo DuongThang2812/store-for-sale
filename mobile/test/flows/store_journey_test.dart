@@ -101,7 +101,7 @@ void main() {
       'owner@example.test',
     );
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'Tối thiểu 6 ký tự'),
+      find.byKey(const ValueKey('auth_password_field')),
       'password123',
     );
     await tester.tap(find.widgetWithText(AppButton, 'Đăng nhập'));
@@ -120,6 +120,15 @@ void main() {
     expect(authController.status, AuthStatus.ready);
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(find.byType(StoreSetupScreen), findsNothing);
+
+    await tester.tap(find.byTooltip('Đổi cửa hàng'));
+    await tester.pumpAndSettle();
+    final enter = find.widgetWithText(AppButton, 'Vào cửa hàng');
+    await tester.ensureVisible(enter);
+    await tester.tap(enter);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Vai trò: Chủ cửa hàng'), findsOneWidget);
+    expect(find.text('Giới hạn'), findsNothing);
 
     for (final route in <(String, Type)>[
       ('Bán hàng (POS)', PosScreen),
@@ -205,5 +214,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(InventoryScreen), findsOneWidget);
     expect(find.text('Kiểm kê định kỳ'), findsNothing);
+    expect(find.text('Báo hao hụt'), findsNothing);
   });
 }

@@ -24,11 +24,11 @@ export function SalesPage() {
     const customerId = params.get('customer');
     const { products, cart, customers } = useActiveShopStore(useShallow(s => ({ products: s.products, cart: customerId ? s.debtCarts[customerId] || EMPTY_CART : s.cart, customers: s.customers })));
     const [query, setQuery] = useState('');
-    const [category, setCategory] = useState('Tất cả');
+    const [category, setCategory] = useState(null);
     const debtCustomer = customers.find(c => c.id === customerId);
-    const categories = useMemo(() => ['Tất cả', ...new Set(products.filter(p => p.isActive).map(p => p.category).filter(c => c && c !== 'Tất cả'))], [products]);
+    const categories = useMemo(() => [null, ...new Set(products.filter(p => p.isActive).map(p => p.category).filter(Boolean))], [products]);
     const { found, deferredQuery, searching } = useProductSearch(products, query);
-    const shown = useMemo(() => found.filter(p => p.isActive && (category === 'Tất cả' || p.category === category)), [found, category]);
+    const shown = useMemo(() => found.filter(p => p.isActive && (category === null || p.category === category)), [found, category]);
     const { visible, showMore, hasMore } = useListWindow(shown, JSON.stringify([deferredQuery, category]));
     const selected = useMemo(() => cartLines(products, cart), [products, cart]);
     const total = selected.reduce((sum, line) => sum + line.amount, 0);
@@ -50,12 +50,12 @@ export function SalesPage() {
                 <SearchBox value={query} onChange={setQuery}/>
                 <div className="filter-tabs" aria-label="Loại hàng">
                     {categories.map(c => (
-                        <button key={c} className={category === c ? 'selected' : ''} aria-pressed={category === c} onClick={() => setCategory(c)}>
-                            {c}
+                        <button key={c === null ? 0 : `cat-${c}`} className={category === c ? 'selected' : ''} aria-pressed={category === c} onClick={() => setCategory(c)}>
+                            {c === null ? 'Tất cả' : c === 'Tất cả' ? 'Danh mục Tất cả' : c}
                         </button>
                     ))}
                 </div>
-                <div className="list-caption">{shown.length} mặt hàng <span>Chọn đúng đơn vị khách mua</span></div>
+                <div className="list-caption" role="status" aria-busy={searching}>{shown.length} mặt hàng <span>Chọn đúng đơn vị khách mua</span></div>
                 <div aria-busy={searching}>
                     <SaleProductGrid products={visible} customerId={customerId}/>
                     <ListMore shown={visible.length} total={shown.length} onMore={showMore} hasMore={hasMore}/>
@@ -68,7 +68,7 @@ export function SalesPage() {
                     <span className="count-badge">{selected.length}</span>
                 </div>
                 {!selected.length ? (
-                    <Empty title="Chưa chọn món nào" text="Thêm các món khách mua để bắt đầu tính tiền."/>
+                    <Empty title="Giỏ hàng trống" text="Chọn đơn vị bán rồi bấm Thêm trên mặt hàng khách mua."/>
                 ) : (
                     <>
                         <div className="mini-cart-items">
@@ -89,7 +89,7 @@ export function SalesPage() {
                                 ))}
                             </AnimatePresence>
                         </div>
-                        <div className="cart-total">
+                        <div className="cart-total" role="status" aria-atomic="true">
                             <span>Tổng cộng</span>
                             <strong>{formatCurrency(total)}</strong>
                         </div>
@@ -197,7 +197,7 @@ export function CartPage() {
                 </StaggerItem>
                 <StaggerItem as="aside" className="panel checkout-summary">
                     <h2>Thanh toán</h2>
-                    <div className="cart-total">
+                    <div className="cart-total" role="status" aria-atomic="true">
                         <span>Tổng cộng</span>
                         <strong>{formatCurrency(total)}</strong>
                     </div>
@@ -234,7 +234,7 @@ export function CartPage() {
                     <button className="button primary full" disabled={(mode === 'debt' && !name) || selected.some(line => line.invalid)} onClick={() => setConfirm(true)}>
                         {mode === 'debt' ? 'Ghi nợ cho khách' : 'Đã nhận đủ tiền'}<ArrowRight size={18}/>
                     </button>
-                    <p className="cart-hint">Bán lẻ và nguyên kiện cùng trừ từ số hàng trong kho.</p>
+                    <p className="cart-hint">{mode === 'debt' ? 'Kiểm tra tên khách trước khi ghi nợ.' : 'Chỉ xác nhận sau khi đã nhận đủ tiền.'}</p>
                 </StaggerItem>
             </StaggerContainer>
         )}

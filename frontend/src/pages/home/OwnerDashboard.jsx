@@ -10,7 +10,7 @@ function DashboardMetric({ label, value, note }) {
     return <StaggerItem as="article" className="panel report-card"><p>{label}</p><strong>{value}</strong><small>{note}</small></StaggerItem>;
 }
 
-export function OwnerDashboard({ data, error, retry, businessType }) {
+export function OwnerDashboard({ data, error, retry, businessType, updatedAt }) {
     if (!data) return <section className="panel owner-dashboard-state" aria-label="Báo cáo hôm nay">
         {error ? <><p role="alert">{error}</p><button className="button secondary" onClick={retry}>Thử lại</button></>
             : <><p role="status">Đang tải báo cáo hôm nay…</p><div className="dashboard-skeleton" aria-hidden="true">{[1, 2, 3, 4].map(key => <span key={key}/>)}</div></>}
@@ -18,7 +18,7 @@ export function OwnerDashboard({ data, error, retry, businessType }) {
     const { report, spoilage } = data;
     const { totals } = report;
     return <section className="owner-dashboard" aria-label="Báo cáo hôm nay">
-        <div className="section-heading"><h2>Tình hình hôm nay</h2><button className="button secondary" onClick={retry}>Cập nhật số liệu</button><Link className="text-link" to="/revenue">Xem báo cáo</Link></div>
+        <div className="section-heading"><div><h2>Tình hình hôm nay</h2>{updatedAt && <small role="status">Cập nhật lúc {new Date(updatedAt).toLocaleTimeString('vi-VN', {timeZone:'Asia/Ho_Chi_Minh'})} · giờ Việt Nam</small>}</div><button className="button secondary" onClick={retry}>Cập nhật số liệu</button><Link className="text-link" to="/revenue">Xem báo cáo</Link></div>
         <StaggerContainer className="report-cards">
             <DashboardMetric label="Doanh thu" value={formatCurrency(totals.revenue)} note="Bán trả ngay và mua chịu, trừ đơn hủy"/>
             <DashboardMetric label="Giá vốn" value={money(totals.cogs)} note="Giá vốn đã ghi nhận khi bán"/>

@@ -6,10 +6,11 @@ import 'package:http/http.dart' as http;
 import '../config/app_config.dart';
 import '../errors/app_error.dart';
 import 'api_response.dart';
+import 'request_journal.dart' show newRequestId;
 
 typedef TokenProvider = Future<String?> Function();
 
-/// Client giao tiếp HTTP REST API chuẩn hóa cho ứng dụng Tạp hóa BIN.
+/// Client giao tiếp HTTP REST API chuẩn hóa cho ứng dụng BIN POS.
 ///
 /// Hỗ trợ:
 /// - Bearer token tự động qua `TokenProvider`.
@@ -30,12 +31,7 @@ class ApiClient {
     this.timeout = const Duration(seconds: 12),
   }) : _client = client ?? http.Client();
 
-  /// Tạo Request ID ngẫu nhiên định dạng UUID v4 đơn giản
-  String generateCorrelationId() {
-    final now = DateTime.now().millisecondsSinceEpoch;
-    final rand = (now ^ 0x5DEECE66D).toRadixString(16).padLeft(8, '0');
-    return 'c-$now-$rand';
-  }
+  String generateCorrelationId() => newRequestId();
 
   /// Xây dựng URL đầy đủ từ endpoint
   Uri _buildUri(String path, [Map<String, String>? queryParams]) {

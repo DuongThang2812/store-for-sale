@@ -28,6 +28,23 @@ abstract class AuthRepository {
   /// Đăng xuất khỏi hệ thống
   Future<void> signOut();
 
+  /// Yêu cầu gửi email khôi phục mật khẩu (có thể kèm mã OTP hoặc hướng dẫn)
+  Future<void> sendPasswordResetEmail(
+    String email, {
+    String? redirectTo,
+    String? captchaToken,
+  });
+
+  /// Xác thực mã OTP 8 chữ số để tạo phiên khôi phục mật khẩu (chỉ chấp nhận chuỗi)
+  Future<AuthUser?> verifyRecoveryOtp(
+    String email,
+    String token, {
+    String? captchaToken,
+  });
+
+  /// Đặt mật khẩu mới bằng phiên khôi phục hiện tại và thu hồi các phiên đăng nhập cũ
+  Future<void> updatePassword(String newPassword);
+
   /// Đóng kết nối / giải phóng tài nguyên
   void dispose();
 }

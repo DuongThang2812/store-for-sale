@@ -18,6 +18,7 @@ export function InventoryCountPage() {
     const countStock = useActiveShopStore(state => state.countStock);
     const [query, setQuery] = useState('');
     const [counted, setCounted] = useState({});
+    const filled = Object.values(counted).filter(row => row.quantity !== '' && row.quantity !== undefined).length;
     const [note, setNote] = useState('');
     const [pending, setPending] = useState(null);
     const [error, setError] = useState('');
@@ -27,7 +28,7 @@ export function InventoryCountPage() {
     const { visible, showMore, hasMore } = useListWindow(found, deferredQuery);
     if (mode !== 'supabase' || store.role !== 'owner') return <>
         <PageHeading title="Kiểm kê kho" back="/inventory"/>
-        <div className="info-box"><p>Kiểm kê DB dành cho chủ cửa hàng đang dùng Supabase.</p></div>
+        <div className="info-box"><p>Chủ cửa hàng có thể kiểm kê khi đăng nhập trực tuyến.</p></div>
         <Link className="button secondary" to="/inventory">Về kho</Link>
     </>;
     function change(product, field, value) {
@@ -56,7 +57,7 @@ export function InventoryCountPage() {
         <motion.form className="panel form-panel" onSubmit={review} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
             <div className="info-box">
                 <ClipboardCheck size={22}/>
-                <p>Đếm theo đơn vị tồn ghi bên cạnh tên hàng. Hàng cân đếm gram (1 kg = 1.000 gram); hàng theo quả/hộp đếm số nguyên. Nếu kho có giao dịch mới trong lúc đếm, DB sẽ yêu cầu kiểm tra lại.</p>
+                <p>Đếm theo đơn vị tồn ghi bên cạnh tên hàng. Hàng cân đếm gram (1 kg = 1.000 gram); hàng theo quả/hộp đếm số nguyên. Nếu kho có giao dịch mới trong lúc đếm, hệ thống sẽ yêu cầu kiểm tra lại.</p>
             </div>
             <div className="inventory-tools">
                 <SearchBox value={query} onChange={setQuery}/>
@@ -67,6 +68,9 @@ export function InventoryCountPage() {
                     finally { setRefreshing(false); }
                 }}><RefreshCw size={18}/> {refreshing ? 'Đang tải…' : 'Tải lại tồn để đếm lại'}</button>
             </div>
+            <p className="count-progress" role="status">Đã đếm {filled}/500 mặt hàng
+                {filled >= 500 && ' · Phiếu đã đủ. Lưu phiếu này trước khi đếm tiếp.'}
+            </p>
             <div className="table-scroll">
                 <table className="data-table">
                     <thead>
@@ -77,7 +81,7 @@ export function InventoryCountPage() {
                             <tr key={product.id}>
                                 <td><strong>{product.name}</strong><small> · {product.unit}</small></td>
                                 <td>{stockDescription(product)}</td>
-                                <td><input aria-label={`Tồn thực tế ${product.name}`} type="number" min="0" step="1" value={counted[product.id]?.quantity ?? ''} onChange={event => change(product, 'quantity', event.target.value)}/></td>
+                                <td><input aria-label={`Tồn thực tế ${product.name}`} type="number" min="0" step="1" disabled={filled >= 500 && !String(counted[product.id]?.quantity ?? '')} value={counted[product.id]?.quantity ?? ''} onChange={event => change(product, 'quantity', event.target.value)}/></td>
                                 <td><input aria-label={`Lý do ${product.name}`} maxLength={300} value={counted[product.id]?.reason ?? ''} onChange={event => change(product, 'reason', event.target.value)} placeholder="Nếu có chênh lệch"/></td>
                             </tr>
                         ))}
@@ -89,10 +93,10 @@ export function InventoryCountPage() {
             {error && <p className="error" role="alert">{error}</p>}
             <button className="button primary"><ClipboardCheck size={19}/> Xem xác nhận kiểm kê</button>
         </motion.form>
-        {pending && <Confirm title="Chốt phiếu kiểm kê?" label="Lưu kiểm kê vào DB" onClose={() => setPending(null)} onConfirm={async () => {
+        {pending && <Confirm title="Chốt phiếu kiểm kê?" label="Lưu phiếu kiểm kê" onClose={() => setPending(null)} onConfirm={async () => {
             const result = await countStock(pending, note);
             setCounted({}); setNote(''); setPending(null);
             setSuccess(`Đã lưu phiếu kiểm kê ${pending.length} mặt hàng${result.changed_products !== undefined ? `; ${result.changed_products} mặt hàng được điều chỉnh` : ''}.`);
-        }}><p>Ghi tồn thực tế cho {pending.length} mặt hàng. DB tự tính chênh lệch, lưu lịch sử và giá trị hao hụt.</p><p>{note || 'Không có ghi chú thêm.'}</p></Confirm>}
+        }}><p>Ghi tồn thực tế cho {pending.length} mặt hàng. Hệ thống tự tính chênh lệch, lưu lịch sử và giá trị hao hụt.</p><p>{note || 'Không có ghi chú thêm.'}</p></Confirm>}
     </>;
 }

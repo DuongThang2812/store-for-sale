@@ -89,7 +89,9 @@ void main() {
       storeId: 'test-store',
     );
     await tester.pumpWidget(
-      MaterialApp(home: PosScreen(posController: controller)),
+      MaterialApp(
+        home: PosScreen(posController: controller, canManageDebt: true),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -160,7 +162,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Hao hụt & Điều chỉnh'), findsOneWidget);
+    expect(find.text('Xem tồn kho'), findsOneWidget);
+    expect(find.text('Báo hao hụt'), findsNothing);
     expect(find.text('Kiểm kê định kỳ'), findsNothing);
   });
 
@@ -200,6 +203,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Gạo ST25 Ông Cua (5kg)').last);
     await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, '6000');
     await tester.tap(find.text('Thêm vào phiếu'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(AppButton, 'Lưu phiếu nhập kho'));

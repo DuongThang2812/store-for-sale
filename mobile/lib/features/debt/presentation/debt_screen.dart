@@ -1,3 +1,5 @@
+import '../../../core/widgets/counter_layout.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/widgets/app_button.dart';
@@ -64,7 +66,6 @@ class _DebtScreenState extends State<DebtScreen> {
                       style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF0F172A),
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -88,6 +89,7 @@ class _DebtScreenState extends State<DebtScreen> {
 
                     TextField(
                       controller: amountController,
+                      onChanged: (_) => setDialogState(() {}),
                       keyboardType: TextInputType.number,
                       decoration: const InputDecoration(
                         labelText: 'Số tiền thu (VND) *',
@@ -96,8 +98,28 @@ class _DebtScreenState extends State<DebtScreen> {
                     ),
                     const SizedBox(height: 12),
 
+                    Builder(
+                      builder: (context) {
+                        final amount = int.tryParse(
+                          amountController.text.trim(),
+                        );
+                        if (amount == null || amount <= 0) {
+                          return const SizedBox.shrink();
+                        }
+                        return Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            amount > customer.currentDebt
+                                ? 'Số tiền vượt khoản nợ.'
+                                : 'Dự kiến còn nợ: ${_formatVnd(customer.currentDebt - amount)}',
+                          ),
+                        );
+                      },
+                    ),
                     // Chọn phương thức trả nợ
-                    Row(
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      runSpacing: 4,
                       children: [
                         const Text(
                           'Phương thức:',
@@ -161,7 +183,6 @@ class _DebtScreenState extends State<DebtScreen> {
                           Navigator.of(ctx).pop();
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              backgroundColor: const Color(0xFF059669),
                               content: Text(
                                 'Đã thu nợ thành công! Dư nợ còn lại: ${_formatVnd(res.remainingDebt)}',
                               ),
@@ -223,9 +244,9 @@ class _DebtScreenState extends State<DebtScreen> {
               );
             }
 
-            if (ctrl.error != null && ctrl.debtors.isEmpty) {
+            if (ctrl.loadError != null) {
               return AppErrorView(
-                message: ctrl.error!.message,
+                message: ctrl.loadError!.message,
                 onRetry: () => ctrl.loadDebtors(),
               );
             }
@@ -249,8 +270,9 @@ class _DebtScreenState extends State<DebtScreen> {
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: const Color(0xFFFCA5A5)),
                   ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    runSpacing: 8,
                     children: [
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -312,7 +334,7 @@ class _DebtScreenState extends State<DebtScreen> {
                         elevation: 0,
                         child: Padding(
                           padding: const EdgeInsets.all(14.0),
-                          child: Row(
+                          child: CounterRow(
                             children: [
                               CircleAvatar(
                                 backgroundColor: const Color(0xFFFEF2F2),
@@ -331,7 +353,6 @@ class _DebtScreenState extends State<DebtScreen> {
                                       style: const TextStyle(
                                         fontSize: 15,
                                         fontWeight: FontWeight.bold,
-                                        color: Color(0xFF0F172A),
                                       ),
                                     ),
                                     if (debtor.phone != null &&
@@ -339,10 +360,7 @@ class _DebtScreenState extends State<DebtScreen> {
                                       const SizedBox(height: 2),
                                       Text(
                                         debtor.phone!,
-                                        style: const TextStyle(
-                                          fontSize: 12,
-                                          color: Color(0xFF64748B),
-                                        ),
+                                        style: const TextStyle(fontSize: 12),
                                       ),
                                     ],
                                   ],
@@ -361,10 +379,10 @@ class _DebtScreenState extends State<DebtScreen> {
                                   ),
                                   const SizedBox(height: 6),
                                   SizedBox(
-                                    height: 32,
                                     child: AppButton(
                                       label: 'Thu nợ',
-                                      backgroundColor: const Color(0xFF059669),
+                                      backgroundColor: const Color(0xFF076B5D),
+                                      foregroundColor: Colors.white,
                                       onPressed: () =>
                                           _showPaymentDialog(debtor),
                                     ),

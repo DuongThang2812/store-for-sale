@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Nút bấm chuẩn của Tạp hóa BIN:
+/// Nút bấm chuẩn của BIN POS:
 /// - Chiều cao tối thiểu 48dp chuẩn tiếp cận (accessibility touch target).
 /// - Bo góc 10dp, hiệu ứng nhấn rõ ràng.
 /// - Hỗ trợ trạng thái đang xử lý (loading) chống bấm liên tiếp.
@@ -27,15 +27,22 @@ class AppButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final ink =
+        foregroundColor ??
+        (isOutlined
+            ? theme.colorScheme.primary
+            : backgroundColor == null
+            ? theme.colorScheme.onPrimary
+            : Colors.white);
     final isEnabled = onPressed != null && !isLoading;
 
     final childWidget = isLoading
-        ? const SizedBox(
+        ? SizedBox(
             width: 22,
             height: 22,
             child: CircularProgressIndicator(
               strokeWidth: 2.5,
-              valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+              valueColor: AlwaysStoppedAnimation<Color>(ink),
             ),
           )
         : Row(
@@ -49,8 +56,7 @@ class AppButton extends StatelessWidget {
               Flexible(
                 child: Text(
                   label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
@@ -62,8 +68,8 @@ class AppButton extends StatelessWidget {
           );
 
     if (isOutlined) {
-      return SizedBox(
-        height: 48,
+      return ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
         child: OutlinedButton(
           onPressed: isEnabled ? onPressed : null,
           style: OutlinedButton.styleFrom(
@@ -81,13 +87,13 @@ class AppButton extends StatelessWidget {
       );
     }
 
-    return SizedBox(
-      height: 48,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
       child: ElevatedButton(
         onPressed: isEnabled ? onPressed : null,
         style: ElevatedButton.styleFrom(
           backgroundColor: backgroundColor ?? theme.colorScheme.primary,
-          foregroundColor: foregroundColor ?? Colors.white,
+          foregroundColor: ink,
           elevation: 0.5,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),

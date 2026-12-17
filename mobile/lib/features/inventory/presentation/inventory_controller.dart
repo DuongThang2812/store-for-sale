@@ -1,3 +1,5 @@
+import '../../../core/network/request_journal.dart';
+
 import 'package:flutter/foundation.dart';
 
 import '../../../core/errors/app_error.dart';
@@ -16,6 +18,9 @@ class InventoryController extends ChangeNotifier {
   List<ProductItem> _products = const [];
   bool _isSubmitting = false;
   AppError? _error;
+  AppError? _loadError;
+  AppError? get loadError => _loadError;
+  int _loadVersion = 0;
 
   InventoryController({
     required this.inventoryRepository,
@@ -29,19 +34,26 @@ class InventoryController extends ChangeNotifier {
   AppError? get error => _error;
 
   Future<void> loadProducts({String? query}) async {
+    final version = ++_loadVersion;
+    _loadError = null;
     _isLoading = true;
     _error = null;
     notifyListeners();
 
     try {
-      _products = await salesRepository.getProducts(storeId, query: query);
+      final next = await salesRepository.getProducts(storeId, query: query);
+      if (version == _loadVersion) _products = next;
     } on AppError catch (e) {
-      _error = e;
+      if (version == _loadVersion) _loadError = _error = e;
     } catch (e) {
-      _error = AppError.fromException(e);
+      if (version == _loadVersion) {
+        _loadError = _error = AppError.fromException(e);
+      }
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      if (version == _loadVersion) {
+        _isLoading = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -66,10 +78,7 @@ class InventoryController extends ChangeNotifier {
     _error = null;
     notifyListeners();
 
-    final now = DateTime.now().millisecondsSinceEpoch;
-    final requestId =
-        customRequestId ??
-        'req-adj-$now-${(now ^ 0x5DEECE66D).toRadixString(16).padLeft(8, '0')}';
+    final requestId = customRequestId ?? newRequestId();
 
     final intent = AdjustStockIntent(
       storeId: storeId,
@@ -115,10 +124,7 @@ class InventoryController extends ChangeNotifier {
     _error = null;
     notifyListeners();
 
-    final now = DateTime.now().millisecondsSinceEpoch;
-    final requestId =
-        customRequestId ??
-        'req-cnt-$now-${(now ^ 0x5DEECE66D).toRadixString(16).padLeft(8, '0')}';
+    final requestId = customRequestId ?? newRequestId();
 
     final intent = InventoryCountIntent(
       storeId: storeId,

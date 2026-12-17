@@ -11,7 +11,7 @@ export function Pagination({ offset = 0, limit = 20, total = 0, onChange }) {
 
     return (
         <div className="table-pagination" role="navigation" aria-label="Phân trang">
-            <span className="pagination-info">
+            <span className="pagination-info" role="status">
                 Hiển thị <strong>{from}–{to}</strong> trên <strong>{total}</strong>
             </span>
             <div className="pagination-buttons">
@@ -50,7 +50,7 @@ export function DataTable({
 }) {
     return (
         <div className={`data-table-wrapper panel ${className}`}>
-            <div className="table-scroll">
+            <div className="table-scroll" tabIndex={0} role="region" aria-label="Bảng dữ liệu" aria-busy={loading}>
                 <table className="data-table">
                     <thead>
                         <tr>

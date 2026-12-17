@@ -1,3 +1,5 @@
+import '../../../core/widgets/counter_layout.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/widgets/app_empty_view.dart';
@@ -72,7 +74,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
               );
             }
 
-            if (ctrl.error != null && ctrl.activities.isEmpty) {
+            if (ctrl.error != null) {
               return AppErrorView(
                 message: ctrl.error!.message,
                 onRetry: () => ctrl.loadActivities(),
@@ -133,8 +135,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       elevation: 0,
       child: Padding(
         padding: const EdgeInsets.all(14.0),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: CounterRow(
           children: [
             Container(
               padding: const EdgeInsets.all(10),
@@ -151,24 +152,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     style: const TextStyle(
                       fontSize: 14.5,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF0F172A),
                     ),
                   ),
                   const SizedBox(height: 2),
-                  Text(
-                    item.description,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: Color(0xFF475569),
-                    ),
-                  ),
+                  Text(item.description, style: const TextStyle(fontSize: 13)),
                   const SizedBox(height: 6),
                   Text(
                     _formatTime(item.occurredAt),
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: Color(0xFF94A3B8),
-                    ),
+                    style: const TextStyle(fontSize: 11),
                   ),
                 ],
               ),

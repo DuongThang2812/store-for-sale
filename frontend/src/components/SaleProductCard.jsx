@@ -91,7 +91,7 @@ const SaleProductCard = memo(function SaleProductCard({ product: p, customerId }
             </div>
         )}
         <p className="product-price">{formatCurrency(option.price)}<span> / {option.unit}</span></p>
-        {quantities[index] ? <Stepper value={quantities[index]} max={available} label={`${p.name} (${option.unit})`} onChange={q => setQuantity(key, q, customerId)}/> : <button className="button add-button" disabled={available === 0} onClick={() => setQuantity(key, 1, customerId)}><Plus size={18}/>{p.stock === 0 ? 'Đã hết hàng' : available === 0 ? `Không đủ 1 ${option.unit}` : `Thêm ${option.unit}`}</button>}
+        {quantities[index] ? <Stepper value={quantities[index]} max={available} label={`${p.name} (${option.unit})`} onChange={q => setQuantity(key, q, customerId)}/> : <button className="button add-button" aria-label={available ? `Thêm ${option.unit} · ${p.name} · ${formatCurrency(option.price)}` : undefined} disabled={available === 0} onClick={() => setQuantity(key, 1, customerId)}><Plus size={18}/>{p.stock === 0 ? 'Đã hết hàng' : available === 0 ? `Không đủ 1 ${option.unit}` : `Thêm ${option.unit}`}</button>}
         {options.length > 1 && <p className="unit-cart-note">{options.map((o, i) => `${quantities[i]} ${o.unit}`).join(' + ')} đã chọn</p>}
     </StaggerItem>;
 });

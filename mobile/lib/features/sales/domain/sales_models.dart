@@ -5,6 +5,9 @@ class ProductUnitVariant {
   final double factorToBase;
   final int salePrice;
   final bool isBase;
+  final bool canSell;
+  final bool canPurchase;
+  final int? purchasePrice;
 
   const ProductUnitVariant({
     required this.key,
@@ -12,15 +15,24 @@ class ProductUnitVariant {
     required this.factorToBase,
     required this.salePrice,
     this.isBase = false,
+    this.canSell = true,
+    this.canPurchase = true,
+    this.purchasePrice,
   });
 
   factory ProductUnitVariant.fromJson(Map<String, dynamic> json) {
     return ProductUnitVariant(
       key: json['key'] as String? ?? 'base',
       name: json['name'] as String? ?? 'Đơn vị',
-      factorToBase: (json['factor_to_base'] as num?)?.toDouble() ?? 1.0,
+      factorToBase:
+          ((json['factor'] ?? json['factor_to_base']) as num?)?.toDouble() ??
+          1.0,
+      canSell: json['can_sell'] as bool? ?? json['sale_price'] != null,
+      canPurchase:
+          json['can_purchase'] as bool? ?? json['purchase_price'] != null,
+      purchasePrice: (json['purchase_price'] as num?)?.toInt(),
       salePrice: (json['sale_price'] as num?)?.toInt() ?? 0,
-      isBase: json['is_base'] as bool? ?? false,
+      isBase: json['is_base'] as bool? ?? (json['factor'] == 1),
     );
   }
 
@@ -30,6 +42,9 @@ class ProductUnitVariant {
     'factor_to_base': factorToBase,
     'sale_price': salePrice,
     'is_base': isBase,
+    'can_sell': canSell,
+    'can_purchase': canPurchase,
+    'purchase_price': purchasePrice,
   };
 }
 
@@ -60,6 +75,20 @@ class ProductItem {
     this.isActive = true,
     this.units = const [],
   });
+
+  ProductItem forOperation({required bool purchase}) => ProductItem(
+    id: id,
+    storeId: storeId,
+    name: name,
+    category: category,
+    productGroup: productGroup,
+    baseUnit: baseUnit,
+    stockBase: stockBase,
+    lowStockThreshold: lowStockThreshold,
+    version: version,
+    isActive: isActive,
+    units: units.where((u) => purchase ? u.canPurchase : u.canSell).toList(),
+  );
 
   bool get isLowStock => stockBase <= lowStockThreshold;
   bool get isOutOfStock => stockBase <= 0;
@@ -294,6 +323,7 @@ class ActivityItem {
 
   factory ActivityItem.fromJson(Map<String, dynamic> json) {
     final rawDate =
+        json['date'] as String? ??
         json['occurred_at'] as String? ??
         json['created_at'] as String? ??
         DateTime.now().toIso8601String();
@@ -303,9 +333,12 @@ class ActivityItem {
       kind: json['kind'] as String? ?? json['type'] as String? ?? 'sale',
       title: json['title'] as String? ?? 'Giao dịch',
       description:
-          json['description'] as String? ?? json['summary'] as String? ?? '',
+          json['detail'] as String? ??
+          json['description'] as String? ??
+          json['summary'] as String? ??
+          '',
       amount: (json['total_amount'] as num? ?? json['amount'] as num?)?.toInt(),
-      occurredAt: DateTime.tryParse(rawDate) ?? DateTime.now(),
+      occurredAt: DateTime.parse(rawDate).toLocal(),
       actorName: json['actor_name'] as String?,
     );
   }

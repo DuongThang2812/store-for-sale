@@ -124,11 +124,7 @@ class _StoreSelectScreenState extends State<StoreSelectScreen> {
                       child: Text(
                         'Bạn đang đăng nhập với ${user?.email ?? ""}.\n'
                         'Chọn cửa hàng bên dưới để bắt đầu làm việc:',
-                        style: const TextStyle(
-                          fontSize: 14,
-                          color: Color(0xFF64748B),
-                          height: 1.4,
-                        ),
+                        style: const TextStyle(fontSize: 14, height: 1.4),
                       ),
                     );
                   }
@@ -184,16 +180,12 @@ class _StoreSelectScreenState extends State<StoreSelectScreen> {
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF0F172A),
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         'Mã định danh: ${store.slug}',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: Color(0xFF64748B),
-                        ),
+                        style: const TextStyle(fontSize: 12),
                       ),
                     ],
                   ),
@@ -207,10 +199,10 @@ class _StoreSelectScreenState extends State<StoreSelectScreen> {
               children: [
                 _buildBadge(roleText, roleColor, roleBg),
                 _buildBadge(
-                  store.storeType == 'groceries'
-                      ? 'Tạp hóa tổng hợp'
-                      : store.storeType == 'fruits'
-                      ? 'Trái cây theo kg'
+                  const {'grocery', 'groceries'}.contains(store.storeType)
+                      ? 'Bán lẻ đa ngành'
+                      : const {'fruit_shop', 'fruits'}.contains(store.storeType)
+                      ? 'Trái cây & Nông sản'
                       : store.storeType,
                   const Color(0xFF475569),
                   const Color(0xFFF8FAFC),
