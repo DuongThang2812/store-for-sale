@@ -1,5 +1,5 @@
 export const BUSINESS_TYPES = Object.freeze([
-    { id: 'grocery', label: 'Tạp hóa', description: 'Bán hàng theo cái, gói, chai, thùng…' },
+    { id: 'grocery', label: 'Bán lẻ đa ngành', description: 'Quần áo, phụ kiện, mỹ phẩm, đồ gia dụng, tạp hóa… Tự đặt danh mục và giá bán.' },
     { id: 'fruit_shop', label: 'Trái cây', description: 'Bán theo kg, gram, quả, hộp hoặc khay.' },
 ]);
 

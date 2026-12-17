@@ -31,8 +31,15 @@ export function ImportPage() {
     const groups = productGroupsForBusiness(businessType);
     if (store.role !== 'owner') return <Navigate to="/import/existing" replace/>;
     return <>
-        <PageHeading title="Nhập hàng" description={businessType === 'fruit_shop' ? 'Thêm trái cây theo cân, quả hoặc đơn vị đóng gói.' : 'Chọn nhóm hàng để nhập đúng đơn vị và giá bán.'} action={<Link className="button primary" to="/import/existing"><PackagePlus size={20}/> Nhập thêm hàng đã có</Link>}/>
-        <div className="section-heading"><h2>Thêm mặt hàng theo nhóm</h2><span>Mỗi nhóm có quy cách và giá riêng</span></div>
+        <PageHeading title="Nhập hàng" description={businessType === 'fruit_shop' ? 'Thêm trái cây theo cân, quả hoặc đơn vị đóng gói.' : 'Thêm sản phẩm mới hoặc nhập thêm hàng có sẵn trong kho.'} action={<Link className="button primary" to="/import/existing"><PackagePlus size={20}/> Nhập thêm hàng đã có</Link>}/>
+        {businessType !== 'fruit_shop' && <section className="retail-start">
+            <Package size={32} aria-hidden="true"/>
+            <div><h2>Sản phẩm bán theo đơn vị</h2>
+                <p>Áo thun, tai nghe, son môi, đồ gia dụng… Tự đặt danh mục, giá nhập và giá bán.</p>
+            </div>
+            <Link className="button primary" to="/import/new?group=spices&mode=retail"><Plus size={18}/> Thêm sản phẩm</Link>
+        </section>}
+        <div className="section-heading"><h2>Mẫu nhập theo nhóm hàng</h2><span>Mỗi nhóm có quy cách và giá riêng</span></div>
         <StaggerContainer className="import-group-grid">
             {groups.map((group, i) => {
                 const Icon = groupIcons[group.id];
@@ -85,7 +92,7 @@ export function ImportExistingPage() {
                     Nhóm hàng
                     <select value={group} onChange={e => setGroup(e.target.value)}>
                         <option value="all">Tất cả nhóm hàng</option>
-                        {productGroupsForBusiness(businessType).map(g => <option key={g.id} value={g.id}>{g.label}</option>)}
+                        {productGroupsForBusiness(businessType).map(g => <option key={g.id} value={g.id}>{g.id === 'spices' ? 'Bán theo đơn vị / Gia vị' : g.label}</option>)}
                         <option value="other">Hàng khác / chưa phân nhóm</option>
                     </select>
                 </label>
@@ -177,10 +184,10 @@ export function ProductFormPage() {
     const groups = productGroupsForBusiness(businessType);
     const requested = params.get('group');
     const initialGroup = old?.pricing?.group || (groups.some(item => item.id === requested) || requested === 'other' ? requested : groups[0].id);
-    return <ProductEditor key={id || initialGroup} old={old} initialGroup={initialGroup}/>;
+    return <ProductEditor key={id || initialGroup} old={old} initialGroup={initialGroup} retail={!old && initialGroup === 'spices' && params.get('mode') === 'retail'}/>;
 }
 
-function ProductEditor({ old, initialGroup }) {
+function ProductEditor({ old, initialGroup, retail }) {
     const navigate = useNavigate();
     const storeId = useAccountStore(s => s.store?.id);
     const businessType = useAccountStore(s => s.store?.businessType);
@@ -193,7 +200,7 @@ function ProductEditor({ old, initialGroup }) {
     const [categoryResult, setCategoryResult] = useState({ storeId: null, names: [] });
     const categorySuggestions = dataMode === 'demo' ? [...new Set(products.map(product => product.category).filter(Boolean))]
         : categoryResult.storeId === storeId ? categoryResult.names : [];
-    const [draft, setDraft] = useState(() => createPricingDraft(old, [...PRODUCT_GROUPS.map(g => g.id), 'other'].includes(initialGroup) ? initialGroup : groups[0].id));
+    const [draft, setDraft] = useState(() => retail ? { ...createPricingDraft(null, initialGroup), retailUnit: 'cái' } : createPricingDraft(old, [...PRODUCT_GROUPS.map(g => g.id), 'other'].includes(initialGroup) ? initialGroup : groups[0].id));
     const [quantity, setQuantity] = useState('0');
     const [importKey, setImportKey] = useState('pack');
     const [active, setActive] = useState(old?.isActive ?? true);
@@ -216,7 +223,7 @@ function ProductEditor({ old, initialGroup }) {
         try {
             const config = buildPricing(draft);
             if (old?.supplierQuote && active && config.price === 0) throw new Error('Hãy nhập giá bán lẻ trước khi bật bán mặt hàng nháp.');
-            const product = { ...old, id: old?.id || crypto.randomUUID(), name: name.trim(), ...config, stock: old ? convertedExistingStock(old, config) : baseQuantity(quantity, option.factor), isActive: active, category: category.trim() || config.category || old?.category || 'Hàng khác', lowStockThreshold: old?.lowStockThreshold ?? (isWeightedProduct(config) ? draft.group === 'fruit' ? 5000 : 500 : 5) };
+            const product = { ...old, id: old?.id || crypto.randomUUID(), name: name.trim(), ...config, stock: old ? convertedExistingStock(old, config) : baseQuantity(quantity, option.factor), isActive: active, category: category.trim() || (retail && draft.group === 'spices' ? 'Hàng khác' : config.category) || old?.category || 'Hàng khác', lowStockThreshold: old?.lowStockThreshold ?? (isWeightedProduct(config) ? draft.group === 'fruit' ? 5000 : 500 : 5) };
             if (!product.name) throw new Error('Vui lòng nhập tên hàng.');
             setPending(product); setError('');
         } catch (e) { setError(e.message); }
@@ -227,8 +234,8 @@ function ProductEditor({ old, initialGroup }) {
         <StaggerContainer className="product-form-layout">
             <StaggerItem as="form" className="panel form-panel" onSubmit={submit}>
                 <h2>{old ? old.name : 'Thông tin mặt hàng'}</h2>
-                <label className="field">Tên hàng <span>*</span><input required maxLength={120} value={name} placeholder={draft.group === 'fruit' ? 'Ví dụ: Táo Envy' : 'Ví dụ: Coca-Cola 330 ml'} onChange={e => setName(e.target.value)}/></label>
-                <label className="field">{draft.group === 'fruit' ? 'Loại trái cây' : 'Danh mục hàng'}<input list="product-categories" maxLength={80} value={category} onChange={event => setCategory(event.target.value)} placeholder={draft.group === 'fruit' ? 'Ví dụ: Táo, cam, nho' : 'Ví dụ: Nước nhập khẩu, hàng khô'}/><datalist id="product-categories">{categorySuggestions.map(item => <option key={item} value={item}/>)}</datalist><small>Có thể nhập danh mục riêng{dataMode === 'supabase' && <> hoặc chọn danh mục đã tạo trong <Link to="/categories">Danh mục</Link></>}.</small></label>
+                <label className="field">Tên hàng <span>*</span><input required maxLength={120} value={name} placeholder={draft.group === 'fruit' ? 'Ví dụ: Táo Envy' : retail ? 'Ví dụ: Áo thun trắng size M' : 'Ví dụ: Coca-Cola 330 ml'} onChange={e => setName(e.target.value)}/></label>
+                <label className="field">{draft.group === 'fruit' ? 'Loại trái cây' : 'Danh mục hàng'}<input list="product-categories" maxLength={80} value={category} onChange={event => setCategory(event.target.value)} placeholder={draft.group === 'fruit' ? 'Ví dụ: Táo, cam, nho' : retail ? 'Ví dụ: Thời trang, phụ kiện' : 'Ví dụ: Nước nhập khẩu, hàng khô'}/><datalist id="product-categories">{categorySuggestions.map(item => <option key={item} value={item}/>)}</datalist><small>Có thể nhập danh mục riêng{dataMode === 'supabase' && <> hoặc chọn danh mục đã tạo trong <Link to="/categories">Danh mục</Link></>}.</small></label>
                 {old?.supplierQuote && <div className="info-box"><div><b>Giá nhập từ danh sách: </b>{old.supplierQuote.purchasePrice === null ? 'Chưa rõ' : formatCurrency(old.supplierQuote.purchasePrice)}{old.supplierQuote.purchaseUnit ? ` / ${old.supplierQuote.purchaseUnit}` : ' · chưa rõ đơn vị'}</div>{old.supplierQuote.tiers && <div>Giá bậc / khuyến mãi: {old.supplierQuote.tiers}</div>}{old.supplierQuote.availability && <div>Tình trạng nguồn: {old.supplierQuote.availability}</div>}{old.supplierQuote.reviewNote && <div>Cần rà soát: {old.supplierQuote.reviewNote}</div>}<div className="muted">Giá này chỉ để đối chiếu. Hãy xác nhận quy cách, giá bán và tồn thực tế.</div></div>}
                 {duplicate && <div className="info-box">Đã có “{duplicate.name}” trong kho. <Link className="text-link" to={`/import/existing?product=${duplicate.id}`}>Nhập thêm hàng này <ArrowRight size={17}/></Link></div>}
                 <PricingFields draft={draft} groups={old?.pricing?.group && !groups.some(item => item.id === old.pricing.group) ? [...groups, PRODUCT_GROUPS.find(item => item.id === old.pricing.group)].filter(Boolean) : groups} onChange={setDraft} onGroupChange={group => { setDraft(changePricingGroup(draft, group)); setQuantity('0'); setImportKey('pack'); }}/>
@@ -241,7 +248,7 @@ function ProductEditor({ old, initialGroup }) {
                 {preview ? (
                     <div className="panel pricing-summary">
                         <h2>Đơn vị & giá đã chọn</h2>
-                        <p className="muted">{category || preview.category || 'Hàng khác'} · {name || 'Mặt hàng mới'}</p>
+                        <p className="muted">{category || (retail && draft.group === 'spices' ? 'Hàng khác' : preview.category) || 'Hàng khác'} · {name || 'Mặt hàng mới'}</p>
                         <h3>Nhập hàng</h3>
                         {purchaseOptions(preview).map(o => <div className="price-summary-row" key={o.key}><span>1 {o.unit}{o.factor > 1 && <small>= {o.factor} {preview.unit}</small>}</span><b>{o.price === undefined ? 'Chưa có giá' : formatCurrency(o.price)}</b></div>)}
                         <h3>Bán hàng</h3>
@@ -318,7 +325,7 @@ export function InventoryPage() {
                 <SearchBox value={query} onChange={setQuery}/>
                 <button className="button secondary" onClick={() => exportCsv('kho-hang.csv', productCsvRows(products))}><Download size={19}/> Tải danh sách</button>
             </div>
-            <label className="field">Nhóm hàng<select value={group} onChange={e => setGroup(e.target.value)}><option value="all">Tất cả nhóm hàng</option>{productGroupsForBusiness(businessType).map(g => <option key={g.id} value={g.id}>{g.label}</option>)}<option value="other">Hàng khác / chưa phân nhóm</option></select></label>
+            <label className="field">Nhóm hàng<select value={group} onChange={e => setGroup(e.target.value)}><option value="all">Tất cả nhóm hàng</option>{productGroupsForBusiness(businessType).map(g => <option key={g.id} value={g.id}>{g.id === 'spices' ? 'Bán theo đơn vị / Gia vị' : g.label}</option>)}<option value="other">Hàng khác / chưa phân nhóm</option></select></label>
             <div className="filter-tabs">{filters.map(f => <button key={f.id} aria-pressed={filter === f.id} className={filter === f.id ? 'selected' : ''} onClick={() => setFilter(f.id)}>{f.label}<span>{f.count}</span></button>)}</div>
             <div className="inventory-table-head"><span>Mặt hàng</span><span>Giá bán</span><span>Còn lại</span><span/></div>
             {visible.map(p => (

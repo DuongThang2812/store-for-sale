@@ -18,7 +18,7 @@ export function AdminDashboardPage() {
             <Metric label="Admin hoạt động" value={data.active_admins}/></StaggerContainer>
             <div className="admin-two-columns"><section className="admin-panel panel"><h2>7 ngày gần đây</h2>
                 <p>Cửa hàng mới: <b>{integer(data.new_shops_7d)}</b></p><p>Tài khoản mới: <b>{integer(data.new_users_7d)}</b></p>
-                <p>Tạp hóa: <b>{integer(data.grocery_shops)}</b> · Trái cây: <b>{integer(data.fruit_shops)}</b></p></section>
+                <p>Bán lẻ đa ngành: <b>{integer(data.grocery_shops)}</b> · Trái cây: <b>{integer(data.fruit_shops)}</b></p></section>
                 <section className="admin-panel panel"><h2>Hoạt động Admin gần đây</h2>{data.recent_actions.length ? data.recent_actions.map(item =>
                     <p key={item.id}><b>{item.action}</b> · {date(item.created_at)}</p>) : <p>Chưa có thao tác.</p>}</section></div>
             <section className="admin-panel panel"><h2>Sự kiện bảo mật gần đây</h2>{data.recent_security_events.length ? data.recent_security_events.map(item =>

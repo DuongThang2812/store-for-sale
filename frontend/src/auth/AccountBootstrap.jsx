@@ -63,7 +63,7 @@ function CheckingSession() {
                     <Store size={36} />
                 </div>
                 <div className="session-loading-text">
-                    <strong>Tạp hóa BIN</strong>
+                    <strong>BIN POS</strong>
                     <span>Đang kiểm tra phiên đăng nhập…</span>
                 </div>
                 <div className="session-spinner-bar" aria-hidden="true" />

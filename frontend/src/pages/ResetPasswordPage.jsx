@@ -273,7 +273,7 @@ export function ResetPasswordPage() {
                         </div>
                         <h1>Xác thực mã OTP</h1>
                         <p style={{ color: 'var(--color-muted, #64748b)', marginBottom: '20px' }}>
-                            Nhập mã 8 chữ số trong email Tạp hóa BIN. Mã có hiệu lực 10 phút. Nếu chưa thấy, hãy kiểm tra mục Thư rác.
+                            Nhập mã 8 chữ số trong email BIN POS. Mã có hiệu lực 10 phút. Nếu chưa thấy, hãy kiểm tra mục Thư rác.
                         </p>
 
                         <form onSubmit={submitOtp}>

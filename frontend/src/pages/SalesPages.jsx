@@ -14,7 +14,7 @@ import { StaggerContainer, StaggerItem } from '../components/motion/MotionPrimit
 import { useProductSearch } from '../hooks/useProductSearch';
 import { useListWindow } from '../hooks/useListWindow';
 import { formatCurrency } from '../utils/formatters';
-import { productGroupsForBusiness, cartLines, availableForOption, isWeightedProduct, isWeightUnit, stockDescription } from '../utils/productPricing';
+import { cartLines, availableForOption, isWeightedProduct, isWeightUnit, stockDescription } from '../utils/productPricing';
 
 const EMPTY_CART = Object.freeze({});
 
@@ -26,7 +26,7 @@ export function SalesPage() {
     const [query, setQuery] = useState('');
     const [category, setCategory] = useState('Tất cả');
     const debtCustomer = customers.find(c => c.id === customerId);
-    const categories = useMemo(() => ['Tất cả', ...new Set([...productGroupsForBusiness(businessType).map(g => g.label), ...products.map(p => p.category).filter(Boolean)])], [products, businessType]);
+    const categories = useMemo(() => ['Tất cả', ...new Set(products.filter(p => p.isActive).map(p => p.category).filter(c => c && c !== 'Tất cả'))], [products]);
     const { found, deferredQuery, searching } = useProductSearch(products, query);
     const shown = useMemo(() => found.filter(p => p.isActive && (category === 'Tất cả' || p.category === category)), [found, category]);
     const { visible, showMore, hasMore } = useListWindow(shown, JSON.stringify([deferredQuery, category]));
@@ -35,7 +35,7 @@ export function SalesPage() {
     const cartLink = `/cart${customerId ? `?customer=${customerId}` : ''}`;
     if (customerId && !debtCustomer) return <Empty title="Khách không còn trong sổ nợ" text="Khách có thể đã trả hết. Hãy quay lại sổ nợ để thêm khách hoặc chọn khách khác."><Link className="button primary" to="/debt">Về sổ nợ</Link></Empty>;
     return <>
-        <PageHeading title={debtCustomer ? `Chọn hàng cho ${debtCustomer.name}` : 'Bán hàng'} description={debtCustomer ? 'Chọn mặt hàng và đơn vị bán rồi tính tiền để cộng vào sổ nợ.' : businessType === 'fruit_shop' ? 'Chọn trái cây, đơn vị cân hoặc đếm rồi kiểm tra thành tiền.' : 'Chọn hàng, chọn bán lẻ hoặc nguyên kiện và nhập số lượng.'} back={debtCustomer ? `/debt/${customerId}` : undefined}/>
+        <PageHeading title={debtCustomer ? `Chọn hàng cho ${debtCustomer.name}` : 'Bán hàng'} description={debtCustomer ? 'Chọn mặt hàng và đơn vị bán rồi tính tiền để cộng vào sổ nợ.' : businessType === 'fruit_shop' ? 'Chọn trái cây, đơn vị cân hoặc đếm rồi kiểm tra thành tiền.' : 'Chọn sản phẩm, đơn vị bán và số lượng.'} back={debtCustomer ? `/debt/${customerId}` : undefined}/>
         {debtCustomer && (
             <motion.div className="debt-order-banner" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}>
                 <BookOpen size={24}/>

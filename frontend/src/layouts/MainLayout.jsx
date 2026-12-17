@@ -29,7 +29,7 @@ export function MainLayout() {
     const visibleNavItems = navItems.filter(item => !item.permission || canUseShopOperation(store, item.permission));
     const owner = store?.role === 'owner';
     const dataMode = useAccountStore(s => s.dataMode);
-    const shopKind = store?.businessType === 'fruit_shop' ? 'Trái cây' : 'Tạp hóa';
+    const shopKind = 'Bán hàng';
     const location = useLocation();
     const products = useActiveShopStore(s => s.products);
     const customers = useActiveShopStore(s => s.customers);
@@ -116,7 +116,7 @@ export function MainLayout() {
                         </button>
                     </div>
                     <div className="sidebar-signoff">
-                        <Leaf size={15}/> Nhẹ việc tiệm, vui mỗi ngày
+                        <Leaf size={15}/> Quản lý cửa hàng
                     </div>
                 </div>
             </aside>
@@ -162,7 +162,7 @@ export function MainLayout() {
                 </main>
 
                 <footer className="page-footer">
-                    <span><Store size={15}/> {shopKind} BIN</span>
+                    <span><Store size={15}/> BIN POS</span>
                     <span>Dễ dùng mỗi ngày. An tâm buôn bán.</span>
                 </footer>
             </div>

@@ -184,13 +184,13 @@ export function LoginPage({ initialMode = 'login' }) {
                 <div className="login-grid-overlay" aria-hidden="true"/>
                 <div className="brand">
                     <span className="brand-icon"><Store size={30}/></span>
-                    <span>Tạp hóa<strong>BIN.</strong></span>
+                    <span>Bán hàng<strong>BIN.</strong></span>
                 </div>
                 <StaggerContainer>
                     <StaggerItem>
-                        <span className="eyebrow"><Leaf size={18}/> DÀNH CHO TIỆM NHỎ CỦA BẠN</span>
-                        <h1>Nhẹ việc tiệm.<br/>Vui mỗi ngày.</h1>
-                        <p>Bán hàng, quản lý kho và ghi sổ nợ.<br/>Mọi việc gọn gàng, minh bạch ở một nơi.</p>
+                        <span className="eyebrow"><Leaf size={18}/> QUẢN LÝ BÁN HÀNG</span>
+                        <h1>Cửa hàng của bạn.<br/>Cách bán của bạn.</h1>
+                        <p>Từ thời trang, mỹ phẩm đến tạp hóa, trái cây.<br/>Theo dõi đơn hàng, tồn kho và công nợ tại một nơi.</p>
                     </StaggerItem>
                     <div className="login-features">
                         <StaggerItem className="login-feature-item">
@@ -214,7 +214,7 @@ export function LoginPage({ initialMode = 'login' }) {
                 <div>
                     <div className="mobile-login-logo">
                         <span className="brand-icon"><Store size={24}/></span>
-                        <span>Tạp hóa <strong>BIN.</strong></span>
+                        <span><strong>BIN POS</strong></span>
                     </div>
                     <AnimatePresence mode="wait" initial={false}>
                         <motion.div
@@ -279,7 +279,7 @@ export function LoginPage({ initialMode = 'login' }) {
                         {mode === 'register' && (
                             <label className="field">
                                 <span>Tên của bạn</span>
-                                <input required maxLength={120} autoComplete="name" value={name} onChange={event => setName(event.target.value)} placeholder="Ví dụ: Chủ tiệm BIN"/>
+                                <input required maxLength={120} autoComplete="name" value={name} onChange={event => setName(event.target.value)} placeholder="Ví dụ: Nguyễn Minh Anh"/>
                             </label>
                         )}
                         <label className="field">

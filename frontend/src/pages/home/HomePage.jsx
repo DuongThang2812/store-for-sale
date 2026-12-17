@@ -46,7 +46,7 @@ export function HomePage() {
                 <img src="/bin-shop.svg" alt="" width="640" height="320" fetchPriority="high" />
                 <div>
                     <span className="shop-date"><CalendarDays size={17}/>{date}</span>
-                    <h1>{store?.name || 'Tạp hóa BIN'}</h1>
+                    <h1>{store?.name || 'BIN POS'}</h1>
                     <p>{isNewStore ? 'Nhập mặt hàng đầu tiên để bắt đầu bán.' : 'Tổng quan hoạt động hôm nay'}</p>
                     <div className="shop-actions">
                         <Link className="button primary" to={isNewStore ? '/import' : '/sales'}>

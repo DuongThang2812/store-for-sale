@@ -11,7 +11,7 @@ const STATUS_CONFIG = {
     owner: { label: 'Chủ cửa hàng', className: 'status-badge-primary', icon: Store },
     staff: { label: 'Nhân viên', className: 'status-badge-info', icon: Store },
     platform_admin: { label: 'Quản trị hệ thống', className: 'status-badge-danger', icon: Shield },
-    grocery: { label: 'Tạp hóa', className: 'status-badge-primary', icon: Store },
+    grocery: { label: 'Bán lẻ đa ngành', className: 'status-badge-primary', icon: Store },
     fruit_shop: { label: 'Cửa hàng trái cây', className: 'status-badge-primary', icon: Apple }
 };
 

@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 
 const ROUTE_TITLES = {
-    '/': 'Trang chủ · Tạp hóa BIN',
+    '/': 'Trang chủ · BIN POS',
     '/sales': 'Bán hàng · BIN',
     '/cart': 'Giỏ hàng · BIN',
     '/calculator': 'Máy tính tiền · BIN',
@@ -48,7 +48,7 @@ export function useDocumentTitle() {
             else if (path.startsWith('/inventory/')) title = 'Chi tiết mặt hàng · BIN';
             else if (path.startsWith('/debt/')) title = 'Chi tiết công nợ · BIN';
             else if (path.startsWith('/admin')) title = 'Quản trị nền tảng · BIN Admin';
-            else title = 'Tạp hóa BIN · Nhẹ việc tiệm, vui mỗi ngày';
+            else title = 'BIN POS · Quản lý bán hàng';
         }
 
         document.title = title;

@@ -165,3 +165,10 @@ body .bottom-nav {background:white;border-top:1px solid var(--border);box-shadow
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after {animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
+
+.retail-start {display:flex;align-items:center;gap:20px;padding:24px;margin-bottom:24px;background:linear-gradient(110deg,#e0f5ee,#f3faf8);border:1px solid #cde7df;border-radius:20px;color:#10483e}
+.retail-start h2 {font-size:20px;margin:0 0 6px}
+.retail-start p {margin:0;line-height:1.6;color:#395d56}
+.retail-start>svg,.retail-start .button {flex:none}
+.retail-start .button {margin-left:auto}
+@media(max-width:900px){.retail-start{display:grid;gap:12px;padding:20px}.retail-start .button{margin:0}}

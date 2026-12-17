@@ -14,7 +14,7 @@ export function StoreSetupPage() {
     useDocumentTitle();
     const navigate = useNavigate();
     const stores = useAccountStore(s => s.stores);
-    const [name, setName] = useState('Tạp hóa BIN');
+    const [name, setName] = useState('');
     const [businessType, setBusinessType] = useState('grocery');
     const [creating, setCreating] = useState(false);
     const [busy, setBusy] = useState(false);
@@ -90,11 +90,11 @@ export function StoreSetupPage() {
                     <form onSubmit={create}>
                         <label className="field">
                             <span>Tên cửa hàng</span>
-                            <input required maxLength={120} value={name} onChange={event => setName(event.target.value)} placeholder="Ví dụ: Tạp hóa BIN" />
+                            <input required maxLength={120} value={name} onChange={event => setName(event.target.value)} placeholder="Ví dụ: Mây Boutique" />
                         </label>
 
                         <fieldset className="business-type-field">
-                            <legend>Mô hình kinh doanh của bạn</legend>
+                            <legend>Bạn bán hàng theo cách nào?</legend>
                             <div className="business-type-options">
                                 {BUSINESS_TYPES.map(type => {
                                     const isSelected = businessType === type.id;
@@ -111,9 +111,6 @@ export function StoreSetupPage() {
                                                 checked={isSelected}
                                                 onChange={() => {
                                                     setBusinessType(type.id);
-                                                    if (name === 'Tạp hóa BIN' || name === 'Trái cây BIN') {
-                                                        setName(type.id === 'fruit_shop' ? 'Trái cây BIN' : 'Tạp hóa BIN');
-                                                    }
                                                 }}
                                             />
                                             <div>
