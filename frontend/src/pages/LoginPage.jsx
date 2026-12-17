@@ -10,7 +10,7 @@ import { useAccountStore } from '../stores/useAccountStore.js';
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
 import { StaggerContainer, StaggerItem } from '../components/motion/MotionPrimitives.jsx';
 import { validateNewPassword } from '../services/passwordPolicy.js';
-import { OTP_CONFIG } from '../config/authRecoveryConfig.js';
+import { OTP_CONFIG, isOtpRecoveryEnabled } from '../config/authRecoveryConfig.js';
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -138,7 +138,11 @@ export function LoginPage({ initialMode = 'login' }) {
                 if (cooldown > 0) return;
                 await authService.requestPasswordReset(normalized, `${window.location.origin}/reset-password`);
                 setCooldown(OTP_CONFIG.resendCooldownSeconds);
-                setMessage('Nếu email tồn tại trong hệ thống, hướng dẫn đặt lại mật khẩu và mã xác nhận OTP sẽ được gửi.');
+                if (isOtpRecoveryEnabled()) {
+                    navigate('/reset-password?mode=otp', { state: { recoveryEmail: normalized, requestedAt: Date.now() } });
+                } else {
+                    setMessage('Nếu tài khoản tồn tại, hãy mở liên kết trong email đặt lại mật khẩu bằng trình duyệt này. Kiểm tra cả mục Thư rác.');
+                }
             } else if (mode === 'register') {
                 const response = await authService.signUp({ email: normalized, password, name: name.trim(), emailRedirectTo: `${window.location.origin}/login` });
                 if (response.requiresEmailConfirmation) setMessage('Vui lòng kiểm tra email để xác nhận tài khoản, rồi đăng nhập.');
@@ -155,7 +159,7 @@ export function LoginPage({ initialMode = 'login' }) {
                 const msg = (error?.message || '').toLowerCase();
                 const code = error?.code || '';
                 if (status === 429 || code === 'over_email_send_rate_limit' || msg.includes('rate') || msg.includes('once every') || msg.includes('too many')) {
-                    setMessage('Bạn đã yêu cầu gửi email quá nhiều lần. Vì lý do an toàn, vui lòng chờ 1–2 phút rồi thử lại.');
+                    setMessage('Bạn đã yêu cầu gửi email quá nhiều lần. Hãy kiểm tra thư rác và thử lại sau khi hạn mức được làm mới.');
                 } else if (msg.includes('network') || msg.includes('fetch') || msg.includes('timeout')) {
                     setMessage('Không thể kết nối đến máy chủ xác thực. Vui lòng kiểm tra kết nối mạng và thử lại.');
                 } else {
@@ -221,7 +225,7 @@ export function LoginPage({ initialMode = 'login' }) {
                             transition={{ duration: 0.18 }}
                         >
                             <h1>{mode === 'login' ? 'Đăng nhập' : mode === 'register' ? 'Tạo tài khoản' : 'Quên mật khẩu?'}</h1>
-                            <p>{mode === 'forgot' ? 'Nhập email để nhận hướng dẫn đặt lại mật khẩu.' : 'Mở cửa hàng của bạn để bắt đầu làm việc.'}</p>
+                            <p>{mode === 'forgot' ? (isOtpRecoveryEnabled() ? 'Nhập email để nhận mã OTP 8 chữ số.' : 'Nhập email để nhận liên kết đặt lại mật khẩu.') : 'Mở cửa hàng của bạn để bắt đầu làm việc.'}</p>
                         </motion.div>
                     </AnimatePresence>
 
@@ -307,7 +311,7 @@ export function LoginPage({ initialMode = 'login' }) {
                             </p>
                         )}
                         <button type="submit" disabled={busy || googleBusy || !configuration.configured || (mode === 'forgot' && cooldown > 0)} className="button primary full">
-                            {busy ? 'Đang xử lý…' : mode === 'login' ? 'Đăng nhập' : mode === 'register' ? 'Tạo tài khoản' : cooldown > 0 ? `Gửi lại sau ${cooldown}s` : 'Gửi hướng dẫn'} <ArrowRight size={19}/>
+                            {busy ? 'Đang xử lý…' : mode === 'login' ? 'Đăng nhập' : mode === 'register' ? 'Tạo tài khoản' : cooldown > 0 ? `Gửi lại sau ${cooldown}s` : isOtpRecoveryEnabled() ? 'Gửi mã OTP' : 'Gửi liên kết'} <ArrowRight size={19}/>
                         </button>
                     </form>
                     {mode === 'forgot' && (

@@ -80,8 +80,8 @@ export function createAuthService(clientProvider = getSupabaseClient) {
             if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) throw new Error('Email không hợp lệ.');
             const normalizedToken = String(token ?? '').trim();
             if (!normalizedToken) throw new Error('Vui lòng nhập mã xác nhận OTP.');
-            if (normalizedToken.length < 6 || normalizedToken.length > 10) {
-                throw new Error('Mã xác nhận OTP phải gồm 6–8 chữ số.');
+            if (!/^\d{8}$/.test(normalizedToken)) {
+                throw new Error('Mã xác nhận OTP phải gồm 8 chữ số.');
             }
             const verifyPayload = {
                 email: normalizedEmail,

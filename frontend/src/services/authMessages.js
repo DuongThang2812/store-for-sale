@@ -20,7 +20,7 @@ export function accountErrorMessage(error, action = 'login') {
         const msg = (error?.message || '').toLowerCase();
         if (msg.includes('mật khẩu') || msg.includes('password')) return error.message;
         if (error?.status === 429 || msg.includes('over_email_send_rate_limit') || (msg.includes('rate') && msg.includes('limit'))) {
-            return 'Bạn đã yêu cầu gửi email quá nhiều lần. Vì lý do an toàn, vui lòng chờ 1–2 phút rồi thử lại.';
+            return 'Bạn đã yêu cầu gửi email quá nhiều lần. Hãy kiểm tra thư rác và thử lại sau khi hạn mức được làm mới.';
         }
         if (msg.includes('60 seconds') || msg.includes('cooldown') || msg.includes('seconds')) {
             return 'Vui lòng chờ ít nhất 60 giây trước khi yêu cầu gửi lại mã mới.';

@@ -219,8 +219,10 @@ test('verifyRecoveryOtp validates email and token format before calling Supabase
     await assert.rejects(() => auth.verifyRecoveryOtp('', '01234567'), /Email/);
     await assert.rejects(() => auth.verifyRecoveryOtp('invalid-email', '01234567'), /Email không hợp lệ/);
     await assert.rejects(() => auth.verifyRecoveryOtp('user@test.com', ''), /nhập mã xác nhận/);
-    await assert.rejects(() => auth.verifyRecoveryOtp('user@test.com', '123'), /6–8 chữ số/);
-    await assert.rejects(() => auth.verifyRecoveryOtp('user@test.com', '12345678901'), /6–8 chữ số/);
+    for (const code of ['123', '123456', 'ABCDEFGH', '123456789']) {
+        await assert.rejects(() => auth.verifyRecoveryOtp('user@test.com', code), /8 chữ số/);
+    }
+    await assert.rejects(() => auth.verifyRecoveryOtp('user@test.com', '12345678901'), /8 chữ số/);
     assert.equal(mock.calls.length, 0);
 });
 
@@ -257,7 +259,7 @@ test('accountErrorMessage handles OTP specific errors in Vietnamese', () => {
     );
     assert.equal(
         accountErrorMessage({ status: 429, message: 'over_email_send_rate_limit' }, 'verify-otp'),
-        'Bạn đã yêu cầu gửi email quá nhiều lần. Vì lý do an toàn, vui lòng chờ 1–2 phút rồi thử lại.'
+        'Bạn đã yêu cầu gửi email quá nhiều lần. Hãy kiểm tra thư rác và thử lại sau khi hạn mức được làm mới.'
     );
     assert.equal(
         accountErrorMessage(new Error('For security purposes, you can only request this once every 60 seconds'), 'verify-otp'),

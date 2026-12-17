@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { Store, ArrowRight, Eye, EyeOff, KeyRound, AlertTriangle, CheckCircle2, RefreshCw, ShieldCheck } from 'lucide-react';
 import { motion } from 'motion/react';
 import { authService } from '../services/authService.js';
@@ -7,23 +7,25 @@ import { accountErrorMessage } from '../services/authMessages.js';
 import { accountSession } from '../services/accountSession.js';
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
 import { validateNewPassword } from '../services/passwordPolicy.js';
-import { OTP_CONFIG } from '../config/authRecoveryConfig.js';
+import { OTP_CONFIG, isOtpRecoveryEnabled } from '../config/authRecoveryConfig.js';
 
 export function ResetPasswordPage() {
     useDocumentTitle();
+    const { state } = useLocation();
     const [searchParams] = useSearchParams();
 
     // States: 'checking' | 'otp_entry' | 'ready' | 'expired' | 'success'
     const [status, setStatus] = useState('checking');
     const [recoveryVerified, setRecoveryVerified] = useState(false);
-    const [recoveryEmail, setRecoveryEmail] = useState(searchParams.get('email') || '');
+    const [recoveryEmail, setRecoveryEmail] = useState(state?.recoveryEmail || searchParams.get('email') || '');
 
     // OTP form states
-    const [otpEmail, setOtpEmail] = useState(searchParams.get('email') || '');
+    const [otpEmail, setOtpEmail] = useState(state?.recoveryEmail || searchParams.get('email') || '');
     const [otpCode, setOtpCode] = useState('');
     const [otpBusy, setOtpBusy] = useState(false);
     const [otpMessage, setOtpMessage] = useState('');
-    const [resendCooldown, setResendCooldown] = useState(0);
+    const [resendCooldown, setResendCooldown] = useState(() => state?.requestedAt
+        ? Math.max(0, OTP_CONFIG.resendCooldownSeconds - Math.floor((Date.now() - state.requestedAt) / 1000)) : 0);
 
     // Password reset form states
     const [password, setPassword] = useState('');
@@ -70,7 +72,7 @@ export function ResetPasswordPage() {
 
             // If user explicitly navigated to OTP mode or there are NO recovery parameters in URL
             if (isExplicitOtpMode || !hasRecoverySignal) {
-                if (active) setStatus('otp_entry');
+                if (active) setStatus(isOtpRecoveryEnabled() ? 'otp_entry' : 'expired');
                 return;
             }
 
@@ -145,8 +147,8 @@ export function ResetPasswordPage() {
             setOtpMessage('Vui lòng nhập mã xác nhận OTP.');
             return;
         }
-        if (token.length < 6 || token.length > 10) {
-            setOtpMessage('Mã xác nhận OTP phải gồm 6–8 chữ số.');
+        if (!/^\d{8}$/.test(token)) {
+            setOtpMessage('Mã xác nhận OTP phải gồm 8 chữ số.');
             return;
         }
 
@@ -157,7 +159,7 @@ export function ResetPasswordPage() {
             const session = await authService.verifyRecoveryOtp(normalizedEmail, token);
             // Verify that the resulting session belongs to the requested email
             const sessionEmail = session?.user?.email?.toLowerCase();
-            if (sessionEmail && sessionEmail !== normalizedEmail) {
+            if (!sessionEmail || sessionEmail !== normalizedEmail) {
                 throw new Error('Phiên xác thực không khớp với email yêu cầu.');
             }
             setRecoveryVerified(true);
@@ -271,7 +273,7 @@ export function ResetPasswordPage() {
                         </div>
                         <h1>Xác thực mã OTP</h1>
                         <p style={{ color: 'var(--color-muted, #64748b)', marginBottom: '20px' }}>
-                            Nhập địa chỉ email và mã xác nhận 8 chữ số được gửi tới hòm thư của bạn. Mã có hiệu lực trong 10 phút.
+                            Nhập mã 8 chữ số trong email Tạp hóa BIN. Mã có hiệu lực 10 phút. Nếu chưa thấy, hãy kiểm tra mục Thư rác.
                         </p>
 
                         <form onSubmit={submitOtp}>
@@ -300,7 +302,7 @@ export function ResetPasswordPage() {
                                         value={otpCode}
                                         onChange={e => setOtpCode(e.target.value)}
                                         placeholder="Ví dụ: 01234567"
-                                        maxLength={10}
+                                        maxLength={8} pattern="[0-9]{8}"
                                     />
                                 </div>
                             </label>
@@ -343,7 +345,7 @@ export function ResetPasswordPage() {
                             Liên kết hoặc mã xác thực này đã hết hạn, đã qua sử dụng hoặc không hợp lệ. Vui lòng gửi yêu cầu mới để nhận email hướng dẫn.
                         </p>
                         <div style={{ display: 'flex', gap: '12px', flexDirection: 'column' }}>
-                            <button
+                            {isOtpRecoveryEnabled() && <button
                                 type="button"
                                 className="button primary full"
                                 onClick={() => {
@@ -352,7 +354,7 @@ export function ResetPasswordPage() {
                                 }}
                             >
                                 <KeyRound size={18} /> Nhập mã xác nhận OTP
-                            </button>
+                            </button>}
                             <Link to="/login?mode=forgot" className="button secondary full">
                                 Yêu cầu liên kết mới <ArrowRight size={18} />
                             </Link>
