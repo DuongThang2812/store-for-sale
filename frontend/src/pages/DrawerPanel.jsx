@@ -35,7 +35,7 @@ export function DrawerPanel({ storeId, command }) {
         } finally { setBusy(false); }
     }
     const { drawer,report } = data ?? {};
-    return <section className="panel" aria-busy={busy}>
+    return <section className="panel cash-session" aria-busy={busy}>
         <h2>Ca bán hàng và sổ quỹ</h2>
         <button className="button secondary" disabled={busy} onClick={() => run()}>{busy ? 'Đang xử lý…' : data ? 'Tải lại' : 'Xem sổ quỹ'}</button>
         {error && <p role="alert" className="error">{error}</p>}
@@ -44,13 +44,13 @@ export function DrawerPanel({ storeId, command }) {
             <p>Lợi nhuận ước tính <b>{report.estimated_profit == null ? 'Thiếu giá vốn' : formatCurrency(report.estimated_profit)}</b></p>
             {drawer && <>
                 <h3>{open ? 'Ca đang mở' : 'Ca vừa chốt'}</h3>
-                <p>Tiền dự kiến trước hoàn {formatCurrency(drawer.expected_before_refunds)}</p>
+                <p>Tiền dự kiến trước khi hoàn hàng {formatCurrency(drawer.expected_before_refunds)}</p>
                 {drawer.refunds_all_methods > 0 && <p>Đã hoàn {formatCurrency(drawer.refunds_all_methods)}. Kiểm tra riêng phần hoàn bằng tiền mặt.</p>}
                 {drawer.counted != null && <p>Thực đếm {formatCurrency(drawer.counted)}</p>}
                 {drawer.difference != null && <p>Chênh lệch {formatCurrency(drawer.difference)}</p>}
             </>}
             <form onSubmit={run}>
-                <fieldset disabled={busy}>
+                <fieldset disabled={busy}><legend>{labels[kind]}</legend>
                     {open && <label className="field">Thao tác<select value={kind} onChange={e => {
                         setKind(e.target.value); setAmount(''); setNote('');
                     }}>{['expense','income','close'].map(k => <option key={k} value={k}>{labels[k]}</option>)}</select></label>}
@@ -60,7 +60,7 @@ export function DrawerPanel({ storeId, command }) {
                     <label className="field">Ghi chú<input maxLength={300} required={['expense','income'].includes(kind)}
                         value={note} onChange={e => setNote(e.target.value)}/></label>
                     <p className="muted">Chỉ ghi thu chi ngoài bán hàng và thu nợ. Tiền nhập hàng đã tính vào giá vốn, không ghi lại là chi phí.</p>
-                    <button className="button primary full">{labels[kind]}</button>
+                    <button className="button primary full">{busy ? 'Đang xử lý…' : labels[kind]}</button>
                 </fieldset>
             </form>
         </>}

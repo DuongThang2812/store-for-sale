@@ -38,12 +38,14 @@ export function AdminSystemPage() {
 }
 
 export function AdminSettingsPage() {
+    const [failed, setFailed] = useState(false);
     const profile = useAccountStore(s => s.profile); const [busy, setBusy] = useState(false);
     return <><Heading title="Cài đặt quản trị" text="Thông tin phiên và bảo vệ tài khoản."/>
-        <section className="admin-panel panel"><h2>Hồ sơ Admin</h2><p>{profile?.name || 'Quản trị viên'}</p>
-            <p>Phiên quản trị yêu cầu MFA/AAL2. Nếu mất thiết bị xác thực, hãy xử lý qua quy trình khôi phục tin cậy.</p>
+        <section className="admin-panel panel admin-profile"><h2>Tài khoản quản trị</h2><p>{profile?.name || 'Quản trị viên'}</p>
+            <p>Để quản trị BIN POS, bạn cần đăng nhập và nhập mã từ ứng dụng xác thực. Nếu mất điện thoại, hãy dùng bản sao khôi phục của ứng dụng xác thực.</p>
+            {failed && <p role="alert">Chưa xác nhận được việc đăng xuất. Kiểm tra kết nối rồi thử lại.</p>}
             <button className="button secondary" disabled={busy} onClick={async () => {
-                setBusy(true); try { await authService.signOut(); accountSession.signedOut(); window.location.assign('/login'); }
-                finally { setBusy(false); }
-            }}>Đăng xuất</button></section></>;
+                setBusy(true); setFailed(false); try { await authService.signOut(); accountSession.signedOut(); window.location.assign('/login'); }
+                catch { setFailed(true); } finally { setBusy(false); }
+            }}>{busy ? 'Đang đăng xuất…' : 'Đăng xuất'}</button></section></>;
 }

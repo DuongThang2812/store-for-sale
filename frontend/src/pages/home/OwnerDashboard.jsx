@@ -21,7 +21,7 @@ export function OwnerDashboard({ data, error, retry, businessType, updatedAt }) 
         <div className="section-heading"><div><h2>Tình hình hôm nay</h2>{updatedAt && <small role="status">Cập nhật lúc {new Date(updatedAt).toLocaleTimeString('vi-VN', {timeZone:'Asia/Ho_Chi_Minh'})} · giờ Việt Nam</small>}</div><button className="button secondary" onClick={retry}>Cập nhật số liệu</button><Link className="text-link" to="/revenue">Xem báo cáo</Link></div>
         <StaggerContainer className="report-cards">
             <DashboardMetric label="Doanh thu" value={formatCurrency(totals.revenue)} note="Bán trả ngay và mua chịu, trừ đơn hủy"/>
-            <DashboardMetric label="Giá vốn" value={money(totals.cogs)} note="Giá vốn đã ghi nhận khi bán"/>
+            <DashboardMetric label="Giá vốn" value={money(totals.cogs)} note={totals.cogs === null ? "Có giao dịch thiếu giá vốn" : "Giá vốn đã ghi nhận khi bán"}/>
             <DashboardMetric label="Lợi nhuận gộp" value={money(totals.grossProfit)} note="Chưa trừ hao hụt và chi phí vận hành"/>
             <DashboardMetric label="Số đơn" value={`${count(totals.count)} đơn`} note="Đơn hôm nay còn hiệu lực"/>
             <DashboardMetric label="Hàng sắp hết" value={`${count(totals.lowStockCount)} mặt hàng`} note="Còn hàng nhưng đã chạm mức cảnh báo"/>
@@ -34,7 +34,7 @@ export function OwnerDashboard({ data, error, retry, businessType, updatedAt }) 
                     ? 'Giá vốn tại thời điểm ghi nhận hư/thối' : `${count(spoilage.unvaluedMovements)} lần chưa có giá vốn`}/>
             </>}
         </StaggerContainer>
-        {!totals.costDataComplete && <p className="info-box">Có {count(totals.unvaluedSaleEvents)} sự kiện bán/hủy chưa đủ giá vốn. Giá vốn và lợi nhuận sẽ để trống để bạn không đọc nhầm.</p>}
+        {!totals.costDataComplete && <p className="info-box">Có {count(totals.unvaluedSaleEvents)} sự kiện bán/hủy chưa đủ giá vốn. Giá vốn và lợi nhuận sẽ hiện “Chưa đủ giá vốn” để bạn không đọc nhầm.</p>}
         <div className="owner-dashboard-lists">
             <section className="panel"><div className="panel-heading"><h2>Hàng bán chạy hôm nay</h2></div>
                 <div className="owner-dashboard-list">{report.topProducts.length ? report.topProducts.map(product =>

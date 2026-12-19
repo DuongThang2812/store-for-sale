@@ -85,6 +85,8 @@ class _InventoryScreenState extends State<InventoryScreen>
                 Text('Sổ sách: ${product.stockBase} ${product.baseUnit}'),
                 const SizedBox(height: 16),
                 TextField(
+                  textInputAction: TextInputAction.next,
+                  scrollPadding: const EdgeInsets.all(32),
                   onChanged: (value) => actualText = value,
                   keyboardType: TextInputType.number,
                   decoration: InputDecoration(
@@ -94,6 +96,8 @@ class _InventoryScreenState extends State<InventoryScreen>
                 ),
                 const SizedBox(height: 12),
                 TextField(
+                  textInputAction: TextInputAction.done,
+                  scrollPadding: const EdgeInsets.all(32),
                   onChanged: (value) => noteText = value,
                   decoration: const InputDecoration(
                     labelText: 'Ghi chú (tùy chọn)',
@@ -307,6 +311,8 @@ class _InventoryScreenState extends State<InventoryScreen>
 
                     // Số lượng điều chỉnh theo đơn vị gốc
                     TextField(
+                      textInputAction: TextInputAction.next,
+                      scrollPadding: const EdgeInsets.all(32),
                       controller: qtyController,
                       onChanged: (_) => setSheetState(() {}),
                       keyboardType: TextInputType.number,
@@ -337,6 +343,8 @@ class _InventoryScreenState extends State<InventoryScreen>
                     ),
                     // Ghi chú
                     TextField(
+                      textInputAction: TextInputAction.done,
+                      scrollPadding: const EdgeInsets.all(32),
                       controller: noteController,
                       decoration: const InputDecoration(
                         labelText: 'Ghi chú (tùy chọn)',

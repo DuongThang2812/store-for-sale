@@ -88,6 +88,8 @@ class _DebtScreenState extends State<DebtScreen> {
                     ],
 
                     TextField(
+                      textInputAction: TextInputAction.done,
+                      scrollPadding: const EdgeInsets.all(32),
                       controller: amountController,
                       onChanged: (_) => setDialogState(() {}),
                       keyboardType: TextInputType.number,
@@ -144,6 +146,8 @@ class _DebtScreenState extends State<DebtScreen> {
                     const SizedBox(height: 12),
 
                     TextField(
+                      textInputAction: TextInputAction.done,
+                      scrollPadding: const EdgeInsets.all(32),
                       controller: noteController,
                       decoration: const InputDecoration(
                         labelText: 'Ghi chú (tùy chọn)',

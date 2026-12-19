@@ -7,6 +7,8 @@ import { useAccountStore } from '../stores/useAccountStore.js';
 import { accountErrorMessage } from '../services/authMessages.js';
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
 
+function focusHeading(node) { node?.focus(); }
+
 export function AuthCallbackPage() {
     useDocumentTitle();
     const navigate = useNavigate();
@@ -105,12 +107,12 @@ export function AuthCallbackPage() {
 
     if (status === 'error') {
         return (
-            <main className="store-setup">
+            <main className="store-setup google-result">
                 <section className="panel" role="alert">
                     <div className="session-logo-badge" style={{ background: 'var(--red, #e11d48)' }}>
                         <AlertTriangle size={32} />
                     </div>
-                    <h1>Chưa đăng nhập được bằng Google</h1>
+                    <h1 tabIndex={-1} ref={focusHeading}>Chưa đăng nhập được bằng Google</h1>
                     <p className="error">{errorMessage}</p>
                     <div style={{ display: 'grid', gap: '10px', marginTop: '20px' }}>
                         <Link to="/login" className="button primary full">
@@ -139,7 +141,7 @@ export function AuthCallbackPage() {
                 </div>
                 <div className="session-loading-text">
                     <strong>BIN POS</strong>
-                    <span>Đang xác nhận tài khoản Google để mở cửa hàng…</span>
+                    <span>Đang xác nhận tài khoản Google để mở cửa hàng trên BIN POS…</span>
                 </div>
                 <div className="session-spinner-bar" aria-hidden="true" />
             </div>

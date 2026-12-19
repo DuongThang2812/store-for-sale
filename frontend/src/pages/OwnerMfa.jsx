@@ -28,17 +28,17 @@ export function OwnerMfa() {
         } catch { setMessage('Chưa xác nhận được. Hãy thử mã mới.'); }
         finally { setBusy(false); }
     }
-    return <section className="panel">
+    return <section className="panel owner-verification">
         <h2>Xác thực khi ghi sổ</h2>
         <p>Khi đã đăng ký, bạn cần mã từ ứng dụng xác thực để ghi sổ quỹ hoặc công nợ nhà cung cấp trong mỗi phiên mới. Giữ bản sao khôi phục trong ứng dụng xác thực trước khi đổi máy.</p>
-        {!factor ? <button className="button secondary" disabled={busy} onClick={start}>Thiết lập hoặc xác thực</button> :
+        {!factor ? <button className="button secondary" disabled={busy} onClick={start}>{busy ? 'Đang mở xác thực…' : 'Thiết lập hoặc xác thực'}</button> :
             <form onSubmit={verify}>
                 {factor.totp?.qr_code && <><p>Quét mã bằng ứng dụng xác thực. Không chia sẻ mã QR này.</p>
                     <img width="200" src={factor.totp.qr_code} alt="QR xác thực hai bước"/></>}
-                <label className="field">Mã 6 số<input name="code" maxLength={6} inputMode="numeric" pattern="[0-9]{6}" required autoComplete="one-time-code"/></label>
-                <button className="button primary" disabled={busy}>Xác nhận</button>
+                <label className="field">Mã 6 số từ ứng dụng xác thực<input autoFocus name="code" maxLength={6} inputMode="numeric" pattern="[0-9]{6}" required autoComplete="one-time-code"/></label>
+                <button className="button primary" disabled={busy}>{busy ? 'Đang kiểm tra mã…' : 'Xác nhận'}</button>
                 <button type="button" className="button secondary" disabled={busy} onClick={() => setFactor(null)}>Đóng</button>
             </form>}
-        <p role="status">{message}</p>
+        <p role="status" aria-atomic="true">{message}</p>
     </section>;
 }

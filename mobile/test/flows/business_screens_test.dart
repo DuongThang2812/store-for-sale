@@ -141,6 +141,10 @@ void main() {
     expect(find.textContaining('Kiểm kê:'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField).first, '118');
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await tester.pump();
+    expect(tester.testTextInput.isVisible, isTrue);
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
     await tester.tap(find.widgetWithText(AppButton, 'Ghi nhận kiểm kê'));
     await tester.pumpAndSettle();
     expect(inventoryRepository.lastAdjustment, isNull);
@@ -180,6 +184,10 @@ void main() {
     await tester.tap(find.widgetWithText(AppButton, 'Thu nợ').first);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, '100000');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(tester.testTextInput.isVisible, isFalse);
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
     await tester.tap(find.text('Chuyển khoản'));
     await tester.tap(find.widgetWithText(AppButton, 'Xác nhận thu nợ'));
     await tester.pumpAndSettle();
@@ -204,6 +212,10 @@ void main() {
     await tester.tap(find.text('Gạo ST25 Ông Cua (5kg)').last);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, '6000');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(tester.testTextInput.isVisible, isFalse);
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
     await tester.tap(find.text('Thêm vào phiếu'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(AppButton, 'Lưu phiếu nhập kho'));

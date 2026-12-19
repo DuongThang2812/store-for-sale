@@ -176,11 +176,14 @@ class _RestockScreenState extends State<RestockScreen> {
                     ],
 
                     TextField(
+                      textInputAction: TextInputAction.next,
+                      scrollPadding: const EdgeInsets.all(32),
                       controller: qtyController,
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
                       ),
                       decoration: InputDecoration(
+                        errorMaxLines: 4,
                         labelText: 'Số lượng nhập (${selectedUnit.name}) *',
                         border: const OutlineInputBorder(),
                       ),
@@ -188,10 +191,13 @@ class _RestockScreenState extends State<RestockScreen> {
                     const SizedBox(height: 14),
 
                     TextField(
+                      textInputAction: TextInputAction.done,
+                      scrollPadding: const EdgeInsets.all(32),
                       controller: costController,
                       keyboardType: TextInputType.number,
                       decoration: InputDecoration(
                         errorText: costError,
+                        errorMaxLines: 4,
                         labelText: 'Giá nhập 1 ${selectedUnit.name} (VNĐ) *',
                         border: const OutlineInputBorder(),
                       ),
@@ -278,6 +284,7 @@ class _RestockScreenState extends State<RestockScreen> {
                   key: ObjectKey(ctrl.suppliers),
                   initialValue: ctrl.selectedSupplier,
                   decoration: const InputDecoration(
+                    errorMaxLines: 4,
                     labelText: 'Nhà cung cấp (tùy chọn)',
                     prefixIcon: Icon(Icons.local_shipping_outlined),
                     border: OutlineInputBorder(),

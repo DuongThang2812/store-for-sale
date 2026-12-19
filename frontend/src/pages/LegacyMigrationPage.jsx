@@ -10,6 +10,8 @@ import { createBackup, downloadBackup } from '../utils/backup.js';
 import { Confirm, PageHeading } from '../components/ui.jsx';
 import { formatCurrency } from '../utils/formatters.js';
 
+function focusHeading(node) { node?.focus(); }
+
 export function LegacyMigrationPage() {
     const user = useAccountStore(state => state.user);
     const store = useAccountStore(state => state.store);
@@ -65,9 +67,9 @@ export function LegacyMigrationPage() {
     }
 
     if (store.role !== 'owner') return <><PageHeading title="Chuyển dữ liệu cũ" back="/account"/>
-        <div className="info-box">Chỉ chủ tiệm được chuyển dữ liệu từ máy lên DB.</div></>;
+        <div className="info-box">Chỉ chủ tiệm được chuyển dữ liệu từ máy lên cửa hàng trực tuyến.</div></>;
     if (dataMode === 'supabase' && !result) return <><PageHeading title="Chuyển dữ liệu cũ" back="/account"/>
-        <div className="info-box">Cửa hàng này đang dùng dữ liệu Supabase DB. Không thể nhập lại lịch sử từ máy.</div></>;
+        <div className="info-box">Cửa hàng này đang dùng dữ liệu trực tuyến. Không thể nhập lại lịch sử từ máy.</div></>;
     const report = prepared?.report;
     const blocking = !!(report?.review.debtDiscrepancies.length || report?.review.orphanOutstandingCustomerCount);
     return <>
@@ -84,31 +86,31 @@ export function LegacyMigrationPage() {
             <motion.section className="panel backup-card" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
                 <span className="choice-icon green"><Download size={30}/></span>
                 <h2>1. Kiểm tra và tải sao lưu</h2>
-                <p>Kiểm tra số lượng hàng, khách và lịch sử trước khi ghi DB. Thao tác này tự tải file JSON có mã kiểm tra.</p>
+                <p>Kiểm tra số lượng hàng, khách và lịch sử trước khi ghi vào cửa hàng. Thao tác này tự tải file JSON có mã kiểm tra.</p>
                 <button className="button primary" disabled={busy} onClick={prepare}><Download size={19}/>{busy ? 'Đang kiểm tra…' : 'Kiểm tra & tải sao lưu'}</button>
             </motion.section>
         )}
         {report && !result && (
-            <motion.section className="panel restore-preview" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
-                <h2>2. Đối chiếu bản trên máy</h2>
+            <motion.section className="panel restore-preview migration-step" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
+                <h2 tabIndex={-1} ref={focusHeading}>2. Đối chiếu bản trên máy</h2>
                 <div className="backup-counts"><span>{report.counts.products} mặt hàng</span><span>{report.counts.customers} khách</span><span>{report.counts.sales} đơn cũ</span><span>{report.counts.receipts} lần nhập</span><span>{report.counts.payments} lần trả nợ</span><span>{report.counts.adjustments} lần hao hụt</span></div>
                 <p>Số nợ chuyển đầu kỳ: <b>{formatCurrency(report.totals.outstandingDebt)}</b>.</p>
                 <p>{report.counts.archiveOnlySales} đơn không có chi tiết món, {report.review.missingProductLines.length} dòng tham chiếu hàng không còn trong kho. Các bản ghi này được lưu nguyên văn trong lịch sử cũ, không tự cộng lại kho hay doanh thu.</p>
                 <p>Giá vốn của các đơn cũ chưa rõ sẽ giữ trạng thái chưa xác định. Giỏ hàng tạm thời vẫn nằm trong file sao lưu trên máy.</p>
                 {blocking && <p className="error" role="alert">Sổ nợ chưa khớp: {report.review.debtDiscrepancies.length} khách lệch số dư và {report.review.orphanOutstandingCustomerCount} khách đã xóa còn nợ trong lịch sử. Hãy đối chiếu trước khi chuyển.</p>}
-                <label className="checkbox-field"><input type="checkbox" checked={acknowledged} onChange={event => setAcknowledged(event.target.checked)}/> Tôi đã giữ file JSON sao lưu và hiểu các giao dịch cũ sẽ được lưu làm lịch sử đối chiếu.</label>
+                <label className="checkbox-field"><input type="checkbox" checked={acknowledged} onChange={event => setAcknowledged(event.target.checked)}/> Tôi đã lưu bản sao JSON sao lưu và hiểu các giao dịch cũ sẽ được lưu làm lịch sử đối chiếu.</label>
                 <button className="button primary" disabled={!acknowledged || blocking} onClick={() => setConfirm(true)}>Chuyển vào cửa hàng <ArrowRight size={18}/></button>
             </motion.section>
         )}
         {result && (
             <motion.section className="panel success-panel" role="status" initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }}>
                 <span className="success-symbol"><ShieldCheck size={38}/></span>
-                <h2>DB đã nhận và đối chiếu dữ liệu</h2>
+                <h2>Đã chuyển và đối chiếu dữ liệu cửa hàng</h2>
                 <p>{result.counts.products} mặt hàng, {result.counts.customers} khách, {result.counts.entries} dòng lịch sử. Tồn: {result.counts.stock_base_total} đơn vị gốc; công nợ: {formatCurrency(Number(result.counts.outstanding_debt))}.</p>
-                <p>File và dữ liệu trên máy vẫn còn. Từ đây các thao tác mới sẽ dùng DB.</p>
-                <button className="button primary" onClick={async () => { await accountSession.refresh(store.id); navigate('/', { replace: true }); }}>Mở cửa hàng trên DB <ArrowRight size={18}/></button>
+                <p>File và dữ liệu trên máy vẫn còn. Từ đây các thao tác mới sẽ dùng dữ liệu trực tuyến.</p>
+                <button className="button primary" onClick={async () => { await accountSession.refresh(store.id); navigate('/', { replace: true }); }}>Mở cửa hàng trực tuyến <ArrowRight size={18}/></button>
             </motion.section>
         )}
-        {confirm && <Confirm title={`Chuyển dữ liệu vào ${store.name}?`} label="Đúng, chuyển dữ liệu" onClose={() => setConfirm(false)} onConfirm={commit}><p>Nhập tồn hiện tại và số nợ đầu kỳ vào DB trong một giao dịch. Lịch sử cũ được giữ để đối chiếu, không phát lại các lần bán/nhập hàng.</p><p>Nếu DB đã có giao dịch hoặc hàng đang bán, hệ thống sẽ dừng và không ghi đè.</p></Confirm>}
+        {confirm && <Confirm title={`Chuyển dữ liệu vào ${store.name}?`} label="Đúng, chuyển dữ liệu" onClose={() => setConfirm(false)} onConfirm={commit}><p>Nhập tồn hiện tại và số nợ đầu kỳ vào cửa hàng trong một giao dịch. Lịch sử cũ được giữ để đối chiếu, không phát lại các lần bán/nhập hàng.</p><p>Nếu cửa hàng đã có giao dịch hoặc hàng đang bán, hệ thống sẽ dừng và không ghi đè.</p></Confirm>}
     </>;
 }

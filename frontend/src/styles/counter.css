@@ -100,6 +100,20 @@ body .app-shell .report-toolbar .filter-tabs button {padding-inline:12px}
   body .app-shell .report-toolbar .filter-tabs button {min-width:0;white-space:normal;padding:8px 4px}
 }
 
+body :is(.owner-dashboard,.cash-session,.owner-verification,.migration-step,.system-check,.admin-profile) {min-width:0;overflow-wrap:anywhere}
+body .owner-dashboard :is(.section-heading,.panel-heading,.dashboard-list-row) {flex-wrap:wrap;gap:12px}
+body .owner-dashboard :is(.report-card strong,.dashboard-list-row b),body .cash-session b {white-space:normal;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+body .owner-dashboard .report-card strong {font-size:clamp(20px,2vw,28px)}
+body :is(.cash-session,.owner-verification) fieldset {min-inline-size:0}
+body :is(.cash-session,.owner-verification) form {display:grid;gap:12px;min-width:0}
+body .owner-verification img {max-width:100%;background:white;padding:12px}
+body .owner-verification input {font-variant-numeric:tabular-nums;letter-spacing:.12em}
+body .system-check div {display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding-block:12px;border-bottom:1px solid var(--border)}
+body .system-check dd {margin:0;font-weight:600}
+body .system-check small {color:var(--muted)}
+body .migration-step .backup-counts {flex-wrap:wrap}
+body .google-result .button {white-space:normal;min-height:48px}
+body .google-result h1:focus,body .migration-step h2:focus {outline-offset:4px}
 /* Keep totals and labels readable even when the associated action is disabled. */
 body .app-shell :is(.home-note,.page-footer,.chart-axis,.product-card.sold-out) {opacity:1}
 body .app-shell .filter-tabs button.selected span {background:transparent;color:inherit}
