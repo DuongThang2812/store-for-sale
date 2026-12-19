@@ -58,7 +58,7 @@ export function StoreSetupPage() {
                     <Store size={32} />
                 </div>
                 <h1>{stores.length && !creating ? 'Chọn cửa hàng' : 'Tạo cửa hàng của bạn'}</h1>
-                <p>{stores.length && !creating ? 'Chọn cửa hàng bạn muốn làm việc hôm nay.' : 'Chọn mô hình kinh doanh để thiết lập giao diện nhập và bán hàng tối ưu.'}</p>
+                <p>{stores.length && !creating ? 'Chọn cửa hàng bạn muốn làm việc hôm nay.' : 'Bán nhiều loại hàng? Chọn Bán lẻ đa ngành. Nếu thường cân theo kg hoặc gram, chọn Trái cây.'}</p>
 
                 {stores.length > 0 && !creating && (
                     <>
@@ -73,6 +73,7 @@ export function StoreSetupPage() {
                                     >
                                         <div>
                                             <strong>{store.name}</strong>
+                                            {store.slug && <span>Mã cửa hàng · {store.slug}</span>}
                                             <span>{businessTypeLabel(store.businessType)} · {store.role === 'owner' ? 'Chủ tiệm' : 'Nhân viên'}</span>
                                         </div>
                                         <ArrowRight size={18} />
@@ -90,7 +91,7 @@ export function StoreSetupPage() {
                     <form onSubmit={create}>
                         <label className="field">
                             <span>Tên cửa hàng</span>
-                            <input required maxLength={120} value={name} onChange={event => setName(event.target.value)} placeholder="Ví dụ: Mây Boutique" />
+                            <input required autoComplete="organization" maxLength={120} value={name} onChange={event => setName(event.target.value)} placeholder="Ví dụ: Mây Boutique" />
                         </label>
 
                         <fieldset className="business-type-field">

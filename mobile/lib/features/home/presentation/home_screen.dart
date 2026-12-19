@@ -146,7 +146,11 @@ class HomeScreen extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  'Vai trò: ${isOwner ? "Chủ cửa hàng" : "Nhân viên"} • ${store.storeType}',
+                                  'Vai trò: ${isOwner ? "Chủ cửa hàng" : "Nhân viên"} • ${switch (store.storeType) {
+                                    'grocery' || 'groceries' => 'Bán lẻ đa ngành',
+                                    'fruit_shop' || 'fruits' => 'Trái cây',
+                                    _ => store.storeType,
+                                  }}',
                                   style: const TextStyle(fontSize: 13),
                                 ),
                               ],

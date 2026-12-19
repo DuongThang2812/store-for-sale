@@ -227,6 +227,7 @@ class _DebtScreenState extends State<DebtScreen> {
         title: const Text('Sổ nợ khách hàng'),
         actions: [
           IconButton(
+            tooltip: 'Tải lại sổ nợ',
             icon: const Icon(Icons.refresh_rounded),
             onPressed: () => widget.debtController.loadDebtors(),
           ),

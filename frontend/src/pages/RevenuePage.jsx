@@ -48,7 +48,7 @@ export function RevenuePage() {
             ...(dataMode === 'supabase' ? [row.cogs ?? '', row.grossProfit ?? ''] : [])]),
     ]);
     if (dataMode === 'supabase' && store?.role !== 'owner') return <><PageHeading title="Biểu đồ & doanh thu"/><div className="info-box">Chỉ chủ tiệm được xem doanh thu, giá vốn và lợi nhuận.</div></>;
-    if (dataMode === 'supabase' && !remote) return <><PageHeading title="Biểu đồ & doanh thu"/>{remoteError ? <div className="panel"><p className="error">{remoteError}</p><button className="button secondary" onClick={() => setReload(value => value + 1)}>Thử lại</button></div> : <div className="panel" role="status">Đang tải số liệu từ cửa hàng…</div>}</>;
+    if (dataMode === 'supabase' && !remote) return <><PageHeading title="Biểu đồ & doanh thu"/>{remoteError ? <div className="panel"><p className="error" role="alert">{remoteError}</p><button className="button secondary" onClick={() => setReload(value => value + 1)}>Thử lại</button></div> : <div className="panel" role="status">Đang tải số liệu từ cửa hàng…</div>}</>;
     return <>
         <PageHeading title="Biểu đồ & doanh thu" description="So sánh số tiền bán hàng với tiền thực nhận." action={<button className="button secondary" onClick={exportReport}><Download size={19}/> Tải báo cáo</button>}/>
         <div className="report-toolbar"><div className="filter-tabs" aria-label="Khoảng thời gian">{[7, 30, 90].map(value => <button key={value} className={days === value ? 'selected' : ''} aria-pressed={days === value} onClick={() => { setDays(value); setSelectedDay(null); }}>{value} ngày gần đây</button>)}</div><span>{rows[0].date.toLocaleDateString('vi-VN')} – {rows.at(-1).date.toLocaleDateString('vi-VN')}</span></div>

@@ -18,7 +18,7 @@ export function SuppliersPage() {
 
     useEffect(() => {
         let active = true;
-        supplierService.list(store.id, { limit: 200 })
+        Promise.resolve().then(() => supplierService.list(store.id, { limit: 200 }))
             .then(rows => { if (active) setResult({ storeId: store.id, rows }); })
             .catch(() => { if (active) { setResult({ storeId: store.id, rows: [], failed: true }); setError('Chưa tải được nhà cung cấp. Vui lòng thử lại.'); } });
         return () => { active = false; };

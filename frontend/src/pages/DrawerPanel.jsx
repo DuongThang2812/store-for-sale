@@ -35,9 +35,9 @@ export function DrawerPanel({ storeId, command }) {
         } finally { setBusy(false); }
     }
     const { drawer,report } = data ?? {};
-    return <section className="panel">
+    return <section className="panel" aria-busy={busy}>
         <h2>Ca bán hàng và sổ quỹ</h2>
-        <button className="button secondary" disabled={busy} onClick={() => run()}>{data ? 'Tải lại' : 'Xem sổ quỹ'}</button>
+        <button className="button secondary" disabled={busy} onClick={() => run()}>{busy ? 'Đang xử lý…' : data ? 'Tải lại' : 'Xem sổ quỹ'}</button>
         {error && <p role="alert" className="error">{error}</p>}
         {data && <>
             <p>Doanh thu hôm nay <b>{formatCurrency(report.revenue)}</b></p>
@@ -55,7 +55,7 @@ export function DrawerPanel({ storeId, command }) {
                         setKind(e.target.value); setAmount(''); setNote('');
                     }}>{['expense','income','close'].map(k => <option key={k} value={k}>{labels[k]}</option>)}</select></label>}
                     <label className="field">{!open ? 'Tiền đầu ca' : kind==='close' ? 'Tiền thực đếm' : 'Số tiền'} (đ)
-                        <input type="number" required min={['expense','income'].includes(kind) ? 1 : 0} max="999999999999"
+                        <input type="number" inputMode="numeric" required min={['expense','income'].includes(kind) ? 1 : 0} max="999999999999"
                             value={amount} onChange={e => setAmount(e.target.value)}/></label>
                     <label className="field">Ghi chú<input maxLength={300} required={['expense','income'].includes(kind)}
                         value={note} onChange={e => setNote(e.target.value)}/></label>

@@ -74,6 +74,7 @@ class _RestockScreenState extends State<RestockScreen> {
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                   ),
                   IconButton(
+                    tooltip: 'Đóng',
                     icon: const Icon(Icons.close),
                     onPressed: () => Navigator.of(ctx).pop(),
                   ),
@@ -337,6 +338,8 @@ class _RestockScreenState extends State<RestockScreen> {
                                     ),
                                   ),
                                   IconButton(
+                                    tooltip:
+                                        'Bỏ ${line.product.name} khỏi phiếu',
                                     icon: const Icon(
                                       Icons.delete_outline_rounded,
                                       color: Color(0xFFDC2626),

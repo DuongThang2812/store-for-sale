@@ -56,7 +56,7 @@ export const DailyRevenueTable = memo(function DailyRevenueTable({ rows }) {
     return (
         <section className="panel">
             <div className="panel-heading"><h2>Chi tiết từng ngày</h2><span className="stock-pill">{rows.length} ngày</span></div>
-            <div className="table-scroll">
+            <div className="table-scroll" role="region" aria-label="Doanh thu theo kỳ" tabIndex={0}>
                 <table className="data-table">
                     <thead><tr><th scope="col">Ngày</th><th scope="col">Doanh thu</th><th scope="col">Thực thu</th><th scope="col">Bán chịu</th><th scope="col">Thu nợ</th><th scope="col">Số đơn</th></tr></thead>
                     <tbody>{[...rows].reverse().map(row => (

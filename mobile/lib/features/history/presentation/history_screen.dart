@@ -57,6 +57,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
         title: const Text('Nhật ký giao dịch'),
         actions: [
           IconButton(
+            tooltip: 'Tải lại lịch sử giao dịch',
             icon: const Icon(Icons.refresh_rounded),
             onPressed: () => widget.historyController.loadActivities(),
           ),

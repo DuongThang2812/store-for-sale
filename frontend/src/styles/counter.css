@@ -99,3 +99,42 @@ body .app-shell .report-toolbar .filter-tabs button {padding-inline:12px}
   body .app-shell .report-toolbar .filter-tabs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:4px}
   body .app-shell .report-toolbar .filter-tabs button {min-width:0;white-space:normal;padding:8px 4px}
 }
+
+/* Keep totals and labels readable even when the associated action is disabled. */
+body .app-shell :is(.home-note,.page-footer,.chart-axis,.product-card.sold-out) {opacity:1}
+body .app-shell .filter-tabs button.selected span {background:transparent;color:inherit}
+body .sidebar .store-label>span:last-child {white-space:normal;overflow-wrap:anywhere}
+body .app-shell .checkbox-field input[type=checkbox] {width:24px;height:24px;flex-shrink:0}
+body .app-shell .inventory-prices small {color:var(--muted)}
+body .app-shell .calculator-screen :is(.calculator-previous,.calculator-screen-note) {color:#39594e}
+body .table-scroll:focus-visible {outline:3px solid var(--green-dark)}
+body .store-setup .business-type-option input {flex:0 0 24px;width:24px;height:24px}
+body .store-setup .text-link,body .admin-detail-grid dd a {display:inline-flex;align-items:center;min-height:44px;max-width:100%;overflow-wrap:anywhere}
+body .admin-detail-grid dd a {text-decoration:underline;text-underline-offset:3px}
+body .store-setup .sidebar-signoff {opacity:1;color:var(--muted)}
+body .admin-mfa-page {grid-template-columns:minmax(0,1fr);padding:clamp(12px,4vw,24px)}
+body .admin-mfa-card {min-width:0;padding:clamp(16px,5vw,40px);overflow-wrap:anywhere}
+body .admin-mfa-qr {max-width:100%;height:auto;aspect-ratio:1}
+body .admin-mfa-card .error {color:var(--danger)}
+body .admin-mfa-card form {display:grid;gap:16px;min-width:0}
+@media screen and (prefers-color-scheme:dark) {
+  body :is(.app-shell,.admin-shell) .skip-link:focus {background:var(--surface);color:var(--green-dark)}
+  body .app-shell :is(.help-card,.cart-total,.pricing-conversion,.conversion-hint) {background:#16453e;color:var(--ink)}
+  body .app-shell :is(.mobile-cart,.pricing-section,.input-unit,.calculator-history-footnote,.calculator-history-list button:hover,.selection-list>button:hover) {background:var(--surface-2);color:var(--ink)}
+  body .app-shell :is(.calculator-label,.calculator-history-heading p,.calculator-history-empty p,.import-group-card p,.pricing-section>p,.price-summary-row small) {color:var(--muted)}
+  body .app-shell :is(.inventory-row>.inventory-prices,.price-summary-row b,.calculator-history-list strong) {color:var(--green-dark)}
+  body .admin-shell :is(.admin-empty,.admin-pager span,.admin-detail-grid dt) {color:var(--muted)}
+  body .admin-shell .admin-detail-grid div {background:var(--surface-2);border-color:var(--border)}
+  body .admin-shell .admin-detail-grid dd a {color:var(--green-dark)}
+  body .admin-shell .admin-detail-grid dd {color:var(--ink)}
+  body .admin-mfa-page {background:var(--canvas);color:var(--ink)}
+  body .admin-mfa-card {background:var(--surface);border-color:var(--border)}
+  body .admin-mfa-card :is(h1,h2,.field>span) {color:var(--ink)}
+  body .admin-mfa-card p:not(.error) {color:var(--muted)}
+  body .admin-mfa-card .field input {background:var(--surface-2);color:var(--ink);border-color:var(--border)}
+  body .admin-mfa-card .error {color:#ffaaa5}
+  body .admin-mfa-card .text-link {color:#9ce9db}
+  body .app-shell :is(.customer-bottom>span,.help-card button,.activity-text summary,.text-green) {color:var(--green-dark)}
+  body .app-shell .calculator-key.clear {color:#ffd19e}
+  body .app-shell .calculator-history-list button {color:var(--ink)}
+}

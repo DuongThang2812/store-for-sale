@@ -35,7 +35,7 @@ export function OwnerMfa() {
             <form onSubmit={verify}>
                 {factor.totp?.qr_code && <><p>Quét mã bằng ứng dụng xác thực. Không chia sẻ mã QR này.</p>
                     <img width="200" src={factor.totp.qr_code} alt="QR xác thực hai bước"/></>}
-                <label className="field">Mã 6 số<input name="code" inputMode="numeric" pattern="[0-9]{6}" required autoComplete="one-time-code"/></label>
+                <label className="field">Mã 6 số<input name="code" maxLength={6} inputMode="numeric" pattern="[0-9]{6}" required autoComplete="one-time-code"/></label>
                 <button className="button primary" disabled={busy}>Xác nhận</button>
                 <button type="button" className="button secondary" disabled={busy} onClick={() => setFactor(null)}>Đóng</button>
             </form>}

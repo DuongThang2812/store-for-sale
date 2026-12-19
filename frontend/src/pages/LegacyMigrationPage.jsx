@@ -97,7 +97,7 @@ export function LegacyMigrationPage() {
                 <p>Giá vốn của các đơn cũ chưa rõ sẽ giữ trạng thái chưa xác định. Giỏ hàng tạm thời vẫn nằm trong file sao lưu trên máy.</p>
                 {blocking && <p className="error" role="alert">Sổ nợ chưa khớp: {report.review.debtDiscrepancies.length} khách lệch số dư và {report.review.orphanOutstandingCustomerCount} khách đã xóa còn nợ trong lịch sử. Hãy đối chiếu trước khi chuyển.</p>}
                 <label className="checkbox-field"><input type="checkbox" checked={acknowledged} onChange={event => setAcknowledged(event.target.checked)}/> Tôi đã giữ file JSON sao lưu và hiểu các giao dịch cũ sẽ được lưu làm lịch sử đối chiếu.</label>
-                <button className="button primary" disabled={!acknowledged || blocking} onClick={() => setConfirm(true)}>Chuyển vào DB <ArrowRight size={18}/></button>
+                <button className="button primary" disabled={!acknowledged || blocking} onClick={() => setConfirm(true)}>Chuyển vào cửa hàng <ArrowRight size={18}/></button>
             </motion.section>
         )}
         {result && (

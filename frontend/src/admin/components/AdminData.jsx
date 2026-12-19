@@ -22,7 +22,7 @@ export function StatusBadge({ value }) { return <span className={`admin-status $
 export function AdminTable({ rows, columns, emptyText = 'Không có dữ liệu phù hợp.' }) {
     return <div className="admin-table-wrap panel" tabIndex={0} role="region" aria-label="Bảng kết quả, cuộn ngang để xem các cột"><table><thead><tr>{columns.map(column => <th key={column.key} scope="col">{column.label}</th>)}</tr></thead>
         <tbody>{rows.map(row => <tr key={row.id}>{columns.map(column => <td key={column.key}>{column.render ? column.render(row) : row[column.key]}</td>)}</tr>)}</tbody></table>
-        {!rows.length && <p className="admin-empty" role="status">{emptyText}</p>}</div>;
+        {!rows.length && <p className="admin-empty" role="status" aria-live="polite">{emptyText}</p>}</div>;
 }
 export function AdminFilterBar({ resource, filters, onReload }) {
     const { draft, update } = filters;
@@ -33,7 +33,7 @@ export function AdminFilterBar({ resource, filters, onReload }) {
     const placeholder = { shops: 'Tên tiệm, chủ hoặc email', users: 'Tên hoặc email', admins: 'Tên hoặc email', audit: 'Hành động hoặc lý do', security: 'Loại sự kiện' }[resource];
     return <form className="admin-filter-form" onSubmit={filters.apply}>
         <div className="admin-filters">
-            <label className="field">Tìm kiếm<input maxLength={120} value={draft.query} placeholder={placeholder} onChange={event => update('query', event.target.value)}/></label>
+            <label className="field">Tìm kiếm<input type="search" enterKeyHint="search" maxLength={120} value={draft.query} placeholder={placeholder} onChange={event => update('query', event.target.value)}/></label>
             <label className="field">{resource === 'security' ? 'Loại sự kiện' : 'Trạng thái / loại đối tượng'}<select value={draft.filter} onChange={event => update('filter', event.target.value)}>
                 <option value="all">Tất cả</option>{(choices[resource] || adminSecurityEvents).map(value => <option key={value} value={value}>{labels[value] || value}</option>)}</select></label>
             {resource === 'shops' && <label className="field">Loại kinh doanh<select value={draft.businessType} onChange={event => update('businessType', event.target.value)}><option value="">Tất cả</option><option value="grocery">Bán lẻ đa ngành</option><option value="fruit_shop">Trái cây</option></select></label>}

@@ -71,17 +71,17 @@ export function InventoryCountPage() {
             <p className="count-progress" role="status">Đã đếm {filled}/500 mặt hàng
                 {filled >= 500 && ' · Phiếu đã đủ. Lưu phiếu này trước khi đếm tiếp.'}
             </p>
-            <div className="table-scroll">
+            <div className="table-scroll" role="region" aria-label="Kiểm kê kho" tabIndex={0}>
                 <table className="data-table">
                     <thead>
-                        <tr><th>Mặt hàng</th><th>Trong hệ thống</th><th>Đếm thực tế</th><th>Lý do chênh lệch</th></tr>
+                        <tr><th scope="col">Mặt hàng</th><th scope="col">Trong hệ thống</th><th scope="col">Đếm thực tế</th><th scope="col">Lý do chênh lệch</th></tr>
                     </thead>
                     <tbody>
                         {visible.map(product => (
                             <tr key={product.id}>
                                 <td><strong>{product.name}</strong><small> · {product.unit}</small></td>
                                 <td>{stockDescription(product)}</td>
-                                <td><input aria-label={`Tồn thực tế ${product.name}`} type="number" min="0" step="1" disabled={filled >= 500 && !String(counted[product.id]?.quantity ?? '')} value={counted[product.id]?.quantity ?? ''} onChange={event => change(product, 'quantity', event.target.value)}/></td>
+                                <td><input aria-label={`Tồn thực tế ${product.name}`} type="number" inputMode="numeric" min="0" step="1" disabled={filled >= 500 && !String(counted[product.id]?.quantity ?? '')} value={counted[product.id]?.quantity ?? ''} onChange={event => change(product, 'quantity', event.target.value)}/></td>
                                 <td><input aria-label={`Lý do ${product.name}`} maxLength={300} value={counted[product.id]?.reason ?? ''} onChange={event => change(product, 'reason', event.target.value)} placeholder="Nếu có chênh lệch"/></td>
                             </tr>
                         ))}

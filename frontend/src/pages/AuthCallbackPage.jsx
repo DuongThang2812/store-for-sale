@@ -110,7 +110,7 @@ export function AuthCallbackPage() {
                     <div className="session-logo-badge" style={{ background: 'var(--red, #e11d48)' }}>
                         <AlertTriangle size={32} />
                     </div>
-                    <h1>Đăng nhập không thành công</h1>
+                    <h1>Chưa đăng nhập được bằng Google</h1>
                     <p className="error">{errorMessage}</p>
                     <div style={{ display: 'grid', gap: '10px', marginTop: '20px' }}>
                         <Link to="/login" className="button primary full">
@@ -139,7 +139,7 @@ export function AuthCallbackPage() {
                 </div>
                 <div className="session-loading-text">
                     <strong>BIN POS</strong>
-                    <span>Đang đăng nhập…</span>
+                    <span>Đang xác nhận tài khoản Google để mở cửa hàng…</span>
                 </div>
                 <div className="session-spinner-bar" aria-hidden="true" />
             </div>

@@ -103,7 +103,7 @@ export function DebtPage() {
                     <label className="field">Tên hoặc biệt danh *<input required autoFocus maxLength={80} value={name} onChange={e => setName(e.target.value)} placeholder="Ví dụ: Cô Lan đầu hẻm" /></label>
                     <label className="field">Số điện thoại <small>(không bắt buộc)</small><input type="tel" value={phone} maxLength={20} onChange={e => setPhone(e.target.value)} placeholder="Ví dụ: 0901 234 567" /></label>
                     <label className="field">Ghi chú nhận biết <small>(không bắt buộc)</small><input value={note} maxLength={200} onChange={e => setNote(e.target.value)} placeholder="Ví dụ: Nhà đối diện tiệm" /></label>
-                    {error && <p className="error">{error}</p>}
+                    {error && <p className="error" role="alert">{error}</p>}
                     <button type="submit" className="button primary full"><ArrowRight size={19} /> Thêm khách & chọn hàng</button>
                 </form>
             </Modal>

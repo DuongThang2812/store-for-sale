@@ -27,7 +27,7 @@ export function ShopSettingsPage() {
             <StoreDetails key={store.id} store={store}/>
             {mode === 'supabase' && <DrawerPanel key={'drawer-'+store.id} storeId={store.id} command={command}/>}
             {mode === 'supabase' && <OwnerMfa/>}
-            <StaffList key={store.id} store={store}/>
+            <StaffList key={'staff-'+store.id} store={store}/>
         </StaggerContainer>
     </>;
 }
@@ -96,9 +96,9 @@ function StaffList({ store }) {
     const key = `${offset}:${revision}`;
     useEffect(() => {
         const id = ++request.current;
-        void shopSettingsService.listStaff(store.id, { offset }).then(page => {
+        void Promise.resolve().then(() => shopSettingsService.listStaff(store.id, { offset })).then(page => {
             if (id === request.current) { setResult({ ...page, key }); setError(''); }
-        }).catch(cause => { if (id === request.current) { setError(cause.message); setResult({ key, failed: true }); } });
+        }).catch(() => { if (id === request.current) { setError('Chưa tải được danh sách nhân viên. Kiểm tra kết nối rồi thử lại.'); setResult({ key, failed: true }); } });
         return () => { request.current += 1; };
     }, [store.id, offset, revision, key]);
     const page = result?.key === key ? result : null;
@@ -112,7 +112,7 @@ function StaffList({ store }) {
             {notice && <Notice onClose={() => setNotice('')}>{notice}</Notice>}
             {error && <p className="error" role="alert">{error}</p>}
             {!page ? <p role="status">Đang tải danh sách từ DB…</p> : page.failed ? <button className="button secondary" onClick={() => setRevision(value => value + 1)}>Thử lại</button> : <>
-                <div className="table-scroll"><table className="data-table"><thead><tr><th>Nhân viên</th><th>Quyền</th><th>Trạng thái</th><th/></tr></thead><tbody>{page.rows.map(row => <tr key={row.user_id}>
+                <div className="table-scroll" role="region" aria-label="Nhân viên cửa hàng" tabIndex={0}><table className="data-table"><thead><tr><th scope="col">Nhân viên</th><th scope="col">Quyền</th><th scope="col">Trạng thái</th><th/></tr></thead><tbody>{page.rows.map(row => <tr key={row.user_id}>
                     <td><b>{row.display_name}</b><p>{row.email}</p></td><td>{row.role === 'owner' ? 'Chủ tiệm' : [row.can_sell && 'Bán', row.can_receive_stock && 'Nhập', row.can_manage_debt && 'Công nợ'].filter(Boolean).join(' · ') || 'Chỉ xem kho'}</td>
                     <td><span className={`status-badge ${row.account_status === 'disabled' ? 'status-badge-danger' : row.is_active ? 'status-badge-active' : 'status-badge-warning'}`}>{row.account_status === 'disabled' ? 'Tài khoản bị khóa' : row.is_active ? 'Đang làm việc' : 'Tạm ngừng'}</span></td>
                     <td>{row.role === 'staff' && <button className="button secondary" onClick={() => setEditor(row)}>Sửa quyền</button>}</td></tr>)}</tbody></table></div>

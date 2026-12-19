@@ -307,7 +307,7 @@ export function LoginPage({ initialMode = 'login' }) {
                             </label>
                         )}
                         {message && (
-                            <p className={message.startsWith('Nếu email') || message.startsWith('Vui lòng kiểm tra email') ? 'info-box' : 'error'} role="status">
+                            <p className={message.startsWith('Nếu tài khoản') || message.startsWith('Nếu email') || message.startsWith('Vui lòng kiểm tra email') ? 'info-box' : 'error'} role="status">
                                 {message}
                             </p>
                         )}

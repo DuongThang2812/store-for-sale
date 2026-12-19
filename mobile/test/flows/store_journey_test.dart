@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mobile/app/theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/app/router.dart';
 import 'package:mobile/core/config/app_config.dart';
@@ -64,6 +65,95 @@ class JourneyStoreRepository implements StoreRepository {
 }
 
 void main() {
+  testWidgets('large text - login, create, change and select store', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const config = AppConfig(
+      apiBaseUrl: 'https://example.test/api',
+      supabaseUrl: 'https://example.test',
+      supabaseAnonKey: 'test-public-key',
+    );
+    final authRepository = AuthRepositoryImpl();
+    final storeRepository = JourneyStoreRepository();
+    final authController = AuthController(
+      authRepository: authRepository,
+      storeRepository: storeRepository,
+      config: config,
+    );
+    final storeController = StoreController(storeRepository: storeRepository);
+    await authController.initialize();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.darkTheme,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(2)),
+          child: child!,
+        ),
+        home: AppRouter(
+          authController: authController,
+          storeController: storeController,
+          authRepository: authRepository,
+        ),
+      ),
+    );
+    expect(find.byType(LoginScreen), findsOneWidget);
+
+    await tester.ensureVisible(find.widgetWithText(AppButton, 'Đăng nhập'));
+    await tester.tap(find.widgetWithText(AppButton, 'Đăng nhập'));
+    await tester.pump();
+    expect(find.text('Vui lòng nhập địa chỉ email.'), findsOneWidget);
+    expect(find.text('Vui lòng nhập mật khẩu.'), findsOneWidget);
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'ten@example.com'),
+      'owner@example.test',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('auth_password_field')),
+      'password123',
+    );
+    await tester.ensureVisible(find.widgetWithText(AppButton, 'Đăng nhập'));
+    await tester.tap(find.widgetWithText(AppButton, 'Đăng nhập'));
+    await tester.pumpAndSettle();
+    expect(find.byType(StoreSelectScreen), findsOneWidget);
+
+    await tester.ensureVisible(
+      find.widgetWithText(AppButton, 'Tạo cửa hàng mới'),
+    );
+    await tester.tap(find.widgetWithText(AppButton, 'Tạo cửa hàng mới'));
+    await tester.pumpAndSettle();
+    expect(find.byType(StoreSetupScreen), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField).first, 'Tiệm thử nghiệm');
+    await tester.ensureVisible(
+      find.widgetWithText(AppButton, 'Tạo cửa hàng & Bắt đầu'),
+    );
+    await tester.ensureVisible(
+      find.widgetWithText(AppButton, 'Tạo cửa hàng & Bắt đầu'),
+    );
+    await tester.tap(find.widgetWithText(AppButton, 'Tạo cửa hàng & Bắt đầu'));
+    await tester.pumpAndSettle();
+    expect(authController.status, AuthStatus.ready);
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.byType(StoreSetupScreen), findsNothing);
+
+    await tester.tap(find.byTooltip('Đổi cửa hàng'));
+    await tester.pumpAndSettle();
+    final enter = find.widgetWithText(AppButton, 'Vào cửa hàng');
+    await tester.ensureVisible(enter);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(enter);
+    await tester.pumpAndSettle();
+    await tester.tap(enter);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Vai trò: Chủ cửa hàng'), findsOneWidget);
+    expect(find.text('Giới hạn'), findsNothing);
+  });
+
   testWidgets('login, create store, reach home, and sign out', (tester) async {
     const config = AppConfig(
       apiBaseUrl: 'https://example.test/api',
@@ -125,6 +215,9 @@ void main() {
     await tester.pumpAndSettle();
     final enter = find.widgetWithText(AppButton, 'Vào cửa hàng');
     await tester.ensureVisible(enter);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(enter);
+    await tester.pumpAndSettle();
     await tester.tap(enter);
     await tester.pumpAndSettle();
     expect(find.textContaining('Vai trò: Chủ cửa hàng'), findsOneWidget);
@@ -194,13 +287,15 @@ void main() {
       ),
     );
     await authController.initialize();
-    await tester.pumpWidget(MaterialApp(
-      home: AppRouter(
-        authController: authController,
-        storeController: storeController,
-        authRepository: authRepository,
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AppRouter(
+          authController: authController,
+          storeController: storeController,
+          authRepository: authRepository,
+        ),
       ),
-    ));
+    );
     expect(find.byType(HomeScreen), findsOneWidget);
 
     await tester.ensureVisible(find.text('Bán hàng (POS)'));

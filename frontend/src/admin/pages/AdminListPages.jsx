@@ -79,9 +79,9 @@ export function AdminSecurityPage() {
         { key: 'metadata', label: 'Thông tin ghi nhận', render: row => <code>{JSON.stringify(row.metadata)}</code> },
     ];
     return <><Heading title="Bảo mật" text="Chỉ hiển thị sự kiện hệ thống thực sự ghi nhận."/>
-        <DataState state={summary}>{data => <StaggerContainer className="admin-metrics"><Metric label="Shop tạm khóa" value={data.suspended_shops}/>
-            <Metric label="User vô hiệu" value={data.disabled_users}/><Metric label="Admin hoạt động" value={data.active_admins}/>
-            <Metric label="Thao tác Admin hôm nay" value={data.admin_actions_today}/></StaggerContainer>}</DataState>
+        <DataState state={summary}>{data => <StaggerContainer className="admin-metrics"><Metric label="Cửa hàng tạm khóa" value={data.suspended_shops}/>
+            <Metric label="Tài khoản bị vô hiệu hóa" value={data.disabled_users}/><Metric label="Quản trị viên hoạt động" value={data.active_admins}/>
+            <Metric label="Thao tác quản trị hôm nay" value={data.admin_actions_today}/></StaggerContainer>}</DataState>
         <AdminFilterBar resource="security" filters={filters} onReload={() => { events.reload(); summary.reload(); }}/>
         <DataState state={events}>{data => <><AdminTable rows={data.items} columns={columns} emptyText="Chưa có sự kiện phù hợp được hệ thống ghi nhận."/>
             <Pager offset={filters.offset} limit={limit} total={data.total} onChange={filters.setOffset}/></>}</DataState></>;

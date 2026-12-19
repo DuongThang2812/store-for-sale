@@ -114,6 +114,7 @@ class _StoreSelectScreenState extends State<StoreSelectScreen> {
               onRefresh: () => ctrl.loadStores(),
               color: const Color(0xFF059669),
               child: ListView.separated(
+                physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.all(16),
                 itemCount: ctrl.stores.length + 1,
                 separatorBuilder: (_, _) => const SizedBox(height: 12),
@@ -122,8 +123,8 @@ class _StoreSelectScreenState extends State<StoreSelectScreen> {
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 8.0, top: 4.0),
                       child: Text(
-                        'Bạn đang đăng nhập với ${user?.email ?? ""}.\n'
-                        'Chọn cửa hàng bên dưới để bắt đầu làm việc:',
+                        '${user?.email ?? ""}\n'
+                        'Chọn cửa hàng để mở quầy.',
                         style: const TextStyle(fontSize: 14, height: 1.4),
                       ),
                     );
@@ -184,7 +185,7 @@ class _StoreSelectScreenState extends State<StoreSelectScreen> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Mã định danh: ${store.slug}',
+                        'Mã cửa hàng: ${store.slug}',
                         style: const TextStyle(fontSize: 12),
                       ),
                     ],
@@ -217,12 +218,15 @@ class _StoreSelectScreenState extends State<StoreSelectScreen> {
             const SizedBox(height: 16),
             SizedBox(
               width: double.infinity,
-              child: AppButton(
-                label: 'Vào cửa hàng',
-                icon: Icons.login_rounded,
-                onPressed: () {
-                  widget.authController.onStoreSelected(store);
-                },
+              child: Semantics(
+                label: store.name,
+                child: AppButton(
+                  label: 'Vào cửa hàng',
+                  icon: Icons.login_rounded,
+                  onPressed: () {
+                    widget.authController.onStoreSelected(store);
+                  },
+                ),
               ),
             ),
           ],

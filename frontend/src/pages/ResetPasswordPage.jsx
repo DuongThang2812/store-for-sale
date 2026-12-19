@@ -24,6 +24,7 @@ export function ResetPasswordPage() {
     const [otpCode, setOtpCode] = useState('');
     const [otpBusy, setOtpBusy] = useState(false);
     const [otpMessage, setOtpMessage] = useState('');
+    const [otpSent, setOtpSent] = useState(false);
     const [resendCooldown, setResendCooldown] = useState(() => state?.requestedAt
         ? Math.max(0, OTP_CONFIG.resendCooldownSeconds - Math.floor((Date.now() - state.requestedAt) / 1000)) : 0);
 
@@ -136,6 +137,7 @@ export function ResetPasswordPage() {
         event.preventDefault();
         if (otpBusy) return;
 
+        setOtpSent(false);
         const normalizedEmail = otpEmail.trim().toLowerCase();
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
             setOtpMessage('Vui lòng nhập địa chỉ email hợp lệ.');
@@ -175,6 +177,7 @@ export function ResetPasswordPage() {
     // Resend OTP / Link
     async function handleResendOtp() {
         if (resendCooldown > 0 || otpBusy) return;
+        setOtpSent(false);
         const normalizedEmail = otpEmail.trim().toLowerCase();
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
             setOtpMessage('Vui lòng nhập địa chỉ email hợp lệ để nhận mã.');
@@ -187,6 +190,7 @@ export function ResetPasswordPage() {
         try {
             await authService.requestPasswordReset(normalizedEmail, `${window.location.origin}/reset-password?mode=otp`);
             setResendCooldown(OTP_CONFIG.resendCooldownSeconds);
+            setOtpSent(true);
             setOtpMessage('Nếu email tồn tại trong hệ thống, mã xác nhận mới đã được gửi.');
         } catch (error) {
             setOtpMessage(accountErrorMessage(error, 'reset'));
@@ -260,7 +264,7 @@ export function ResetPasswordPage() {
                             <RefreshCw size={28} className="spin" />
                         </div>
                         <h2>Đang kiểm tra liên kết…</h2>
-                        <p style={{ color: 'var(--color-muted, #64748b)', fontSize: '14px', marginTop: '8px' }}>
+                        <p style={{ color: 'var(--muted)', fontSize: '14px', marginTop: '8px' }}>
                             Vui lòng chờ trong giây lát.
                         </p>
                     </div>
@@ -272,7 +276,7 @@ export function ResetPasswordPage() {
                             <KeyRound size={28} />
                         </div>
                         <h1>Xác thực mã OTP</h1>
-                        <p style={{ color: 'var(--color-muted, #64748b)', marginBottom: '20px' }}>
+                        <p style={{ color: 'var(--muted)', marginBottom: '20px' }}>
                             Nhập mã 8 chữ số trong email BIN POS. Mã có hiệu lực 10 phút. Nếu chưa thấy, hãy kiểm tra mục Thư rác.
                         </p>
 
@@ -308,7 +312,7 @@ export function ResetPasswordPage() {
                             </label>
 
                             {otpMessage && (
-                                <p className={otpMessage.includes('mới đã được gửi') ? 'hint' : 'error'} role="alert" style={{ marginTop: '8px' }}>
+                                <p className={otpSent ? 'hint' : 'error'} role={otpSent ? 'status' : 'alert'} style={{ marginTop: '8px' }}>
                                     {otpMessage}
                                 </p>
                             )}
@@ -317,7 +321,7 @@ export function ResetPasswordPage() {
                                 {otpBusy ? 'Đang xác thực…' : 'Xác thực mã OTP'} <ArrowRight size={18} />
                             </button>
 
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '16px' }}>
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'space-between', alignItems: 'center', marginTop: '16px' }}>
                                 <button
                                     type="button"
                                     className="text-link"
@@ -347,7 +351,7 @@ export function ResetPasswordPage() {
                             <AlertTriangle size={32} />
                         </div>
                         <h1>Liên kết hoặc mã đã hết hạn</h1>
-                        <p style={{ color: 'var(--color-muted, #64748b)', margin: '12px 0 24px', lineHeight: 1.5 }}>
+                        <p style={{ color: 'var(--muted)', margin: '12px 0 24px', lineHeight: 1.5 }}>
                             Liên kết hoặc mã xác thực này đã hết hạn, đã qua sử dụng hoặc không hợp lệ. Vui lòng gửi yêu cầu mới để nhận email hướng dẫn.
                         </p>
                         <div style={{ display: 'flex', gap: '12px', flexDirection: 'column' }}>
@@ -379,7 +383,7 @@ export function ResetPasswordPage() {
                             <CheckCircle2 size={32} />
                         </div>
                         <h1>Đặt lại mật khẩu thành công!</h1>
-                        <p style={{ color: 'var(--color-muted, #64748b)', margin: '12px 0 24px', lineHeight: 1.5 }}>
+                        <p style={{ color: 'var(--muted)', margin: '12px 0 24px', lineHeight: 1.5 }}>
                             Mật khẩu của bạn đã được cập nhật thành công. Vui lòng đăng nhập lại bằng mật khẩu mới để tiếp tục.
                         </p>
                         <Link to="/login" className="button primary full">
@@ -394,10 +398,10 @@ export function ResetPasswordPage() {
                             <ShieldCheck size={28} />
                         </div>
                         <h1>Đặt mật khẩu mới</h1>
-                        <p style={{ color: 'var(--color-muted, #64748b)', marginBottom: '8px' }}>
+                        <p style={{ color: 'var(--muted)', marginBottom: '8px' }}>
                             {recoveryEmail ? `Tài khoản: ${recoveryEmail}` : 'Nhập mật khẩu mới cho tài khoản của bạn.'}
                         </p>
-                        <p style={{ fontSize: '13px', color: 'var(--color-muted, #64748b)', marginBottom: '16px' }}>
+                        <p style={{ fontSize: '13px', color: 'var(--muted)', marginBottom: '16px' }}>
                             Mật khẩu cần 8–72 ký tự, gồm cả chữ và số.
                         </p>
 

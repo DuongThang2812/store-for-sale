@@ -110,7 +110,7 @@ export function ImportExistingPage() {
                 <CatalogFilter products={products} value={group} onChange={setGroup} businessType={businessType}/>
                 <div className="selection-list">
                     {visible.map(item => (
-                        <button className={selected === item.id ? 'selected' : ''} onClick={() => setSelected(item.id)} key={item.id}>
+                        <button aria-pressed={selected === item.id} className={selected === item.id ? 'selected' : ''} onClick={() => setSelected(item.id)} key={item.id}>
                             <ProductSymbol category={item.category}/>
                             <span><b>{item.name}</b><small>Hiện còn {stockDescription(item)}</small></span>
                             {selected === item.id ? <Check size={21}/> : <ChevronRight size={20}/>}

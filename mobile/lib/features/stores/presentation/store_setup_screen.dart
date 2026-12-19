@@ -112,7 +112,7 @@ class _StoreSetupScreenState extends State<StoreSetupScreen> {
                 ),
                 const SizedBox(height: 6),
                 const Text(
-                  'Nhập tên cửa hàng và chọn mô hình kinh doanh để bắt đầu bán hàng.',
+                  'Bán nhiều loại hàng? Chọn Bán lẻ đa ngành. Nếu thường cân theo kg hoặc lạng, chọn Trái cây & Nông sản.',
                   style: TextStyle(fontSize: 14),
                   textAlign: TextAlign.center,
                 ),
@@ -217,67 +217,80 @@ class _StoreSetupScreenState extends State<StoreSetupScreen> {
   }) {
     final isSelected = _selectedBusinessType == id;
 
-    return InkWell(
-      onTap: () => setState(() => _selectedBusinessType = id),
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFFECFDF5) : Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isSelected
-                ? const Color(0xFF059669)
-                : const Color(0xFFE2E8F0),
-            width: isSelected ? 2 : 1,
-          ),
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: isSelected
-                    ? const Color(0xFF059669)
-                    : const Color(0xFFF1F5F9),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                icon,
-                color: isSelected ? Colors.white : const Color(0xFF64748B),
-                size: 22,
-              ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: isSelected
-                          ? const Color(0xFF065F46)
-                          : const Color(0xFF0F172A),
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(subtitle, style: const TextStyle(fontSize: 12)),
-                ],
-              ),
-            ),
-            Icon(
-              isSelected
-                  ? Icons.radio_button_checked_rounded
-                  : Icons.radio_button_unchecked_rounded,
+    final colors = Theme.of(context).colorScheme;
+    return Semantics(
+      checked: isSelected,
+      inMutuallyExclusiveGroup: true,
+      child: InkWell(
+        onTap: () => setState(() => _selectedBusinessType = id),
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: isSelected ? colors.primaryContainer : colors.surface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
               color: isSelected
                   ? const Color(0xFF059669)
-                  : const Color(0xFFCBD5E1),
-              size: 22,
+                  : const Color(0xFFE2E8F0),
+              width: isSelected ? 2 : 1,
             ),
-          ],
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? const Color(0xFF059669)
+                      : const Color(0xFFF1F5F9),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  icon,
+                  color: isSelected ? Colors.white : const Color(0xFF64748B),
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: isSelected
+                            ? colors.onPrimaryContainer
+                            : colors.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: isSelected
+                            ? colors.onPrimaryContainer
+                            : colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                isSelected
+                    ? Icons.radio_button_checked_rounded
+                    : Icons.radio_button_unchecked_rounded,
+                color: isSelected
+                    ? const Color(0xFF059669)
+                    : const Color(0xFFCBD5E1),
+                size: 22,
+              ),
+            ],
+          ),
         ),
       ),
     );

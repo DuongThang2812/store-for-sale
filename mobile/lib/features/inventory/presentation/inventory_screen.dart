@@ -203,6 +203,7 @@ class _InventoryScreenState extends State<InventoryScreen>
                           ),
                         ),
                         IconButton(
+                          tooltip: 'Đóng',
                           icon: const Icon(Icons.close),
                           onPressed: () => Navigator.of(context).pop(),
                         ),
@@ -479,6 +480,7 @@ class _InventoryScreenState extends State<InventoryScreen>
               prefixIcon: const Icon(Icons.search_rounded),
               suffixIcon: _searchController.text.isNotEmpty
                   ? IconButton(
+                      tooltip: 'Xóa tìm kiếm',
                       icon: const Icon(Icons.clear_rounded),
                       onPressed: () {
                         _searchController.clear();

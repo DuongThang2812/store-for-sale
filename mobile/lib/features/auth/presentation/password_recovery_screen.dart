@@ -204,6 +204,7 @@ class _PasswordRecoveryScreenState extends State<PasswordRecoveryScreen> {
         title: const Text('Khôi phục mật khẩu'),
         elevation: 0,
         leading: IconButton(
+          tooltip: 'Quay lại',
           icon: const Icon(Icons.arrow_back),
           onPressed: () {
             widget.authController?.clearRecoveryState();
@@ -327,6 +328,7 @@ class _PasswordRecoveryScreenState extends State<PasswordRecoveryScreen> {
           const SizedBox(height: 6),
           TextFormField(
             key: const ValueKey('recovery_email_input'),
+            autofillHints: const [AutofillHints.email],
             controller: _emailController,
             keyboardType: TextInputType.emailAddress,
             decoration: const InputDecoration(
@@ -391,6 +393,7 @@ class _PasswordRecoveryScreenState extends State<PasswordRecoveryScreen> {
           const SizedBox(height: 6),
           TextFormField(
             key: const ValueKey('recovery_otp_input'),
+            autofillHints: const [AutofillHints.oneTimeCode],
             controller: _otpController,
             keyboardType: TextInputType.number,
             maxLength: 8,
@@ -417,8 +420,8 @@ class _PasswordRecoveryScreenState extends State<PasswordRecoveryScreen> {
             onPressed: _handleVerifyOtp,
           ),
           const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
             children: [
               TextButton(
                 key: const ValueKey('btn_resend_otp'),
@@ -471,6 +474,7 @@ class _PasswordRecoveryScreenState extends State<PasswordRecoveryScreen> {
           const SizedBox(height: 6),
           TextFormField(
             key: const ValueKey('recovery_new_password_input'),
+            autofillHints: const [AutofillHints.newPassword],
             controller: _newPasswordController,
             obscureText: _obscurePassword,
             decoration: InputDecoration(
@@ -508,6 +512,7 @@ class _PasswordRecoveryScreenState extends State<PasswordRecoveryScreen> {
           const SizedBox(height: 6),
           TextFormField(
             key: const ValueKey('recovery_repeat_password_input'),
+            autofillHints: const [AutofillHints.newPassword],
             controller: _repeatPasswordController,
             obscureText: _obscurePassword,
             decoration: const InputDecoration(

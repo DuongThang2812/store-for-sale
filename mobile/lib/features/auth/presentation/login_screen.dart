@@ -242,8 +242,8 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 4),
                     Text(
                       _isSignUp
-                          ? 'Đăng ký tài khoản để bắt đầu quản lý cửa hàng'
-                          : 'Đăng nhập vào hệ thống quản lý bán lẻ',
+                          ? 'Tạo tài khoản để thiết lập cửa hàng'
+                          : 'Đăng nhập để mở quầy bán hàng',
                       style: const TextStyle(fontSize: 13),
                       textAlign: TextAlign.center,
                     ),
@@ -342,6 +342,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       TextFormField(
                         key: const ValueKey('signup_name_field'),
                         controller: _nameController,
+                        textInputAction: TextInputAction.next,
+                        autofillHints: const [AutofillHints.name],
                         decoration: const InputDecoration(
                           hintText: 'Nguyễn Văn A',
                           prefixIcon: Icon(Icons.person_outline, size: 20),
@@ -368,6 +370,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     TextFormField(
                       key: const ValueKey('auth_email_field'),
                       controller: _emailController,
+                      textInputAction: TextInputAction.next,
+                      autocorrect: false,
+                      autofillHints: const [AutofillHints.email],
                       keyboardType: TextInputType.emailAddress,
                       decoration: const InputDecoration(
                         hintText: 'ten@example.com',
@@ -396,6 +401,17 @@ class _LoginScreenState extends State<LoginScreen> {
                     TextFormField(
                       key: const ValueKey('auth_password_field'),
                       controller: _passwordController,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      textInputAction: TextInputAction.done,
+                      autofillHints: [
+                        _isSignUp
+                            ? AutofillHints.newPassword
+                            : AutofillHints.password,
+                      ],
+                      onFieldSubmitted: (_) {
+                        if (!_isLoading) _submitForm();
+                      },
                       obscureText: _obscurePassword,
                       decoration: InputDecoration(
                         hintText: 'Nhập mật khẩu',
@@ -540,36 +556,40 @@ class _LoginScreenState extends State<LoginScreen> {
     required bool isActive,
     required VoidCallback onTap,
   }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        decoration: BoxDecoration(
-          color: isActive
-              ? Theme.of(context).colorScheme.surface
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(8),
-          boxShadow: isActive
-              ? const [
-                  BoxShadow(
-                    color: Color(0x10000000),
-                    blurRadius: 4,
-                    offset: Offset(0, 1),
-                  ),
-                ]
-              : null,
-        ),
-        child: Text(
-          title,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+    return Semantics(
+      button: true,
+      selected: isActive,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          decoration: BoxDecoration(
             color: isActive
-                ? Theme.of(context).colorScheme.onSurface
-                : Theme.of(context).colorScheme.onSurfaceVariant,
+                ? Theme.of(context).colorScheme.surface
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(8),
+            boxShadow: isActive
+                ? const [
+                    BoxShadow(
+                      color: Color(0x10000000),
+                      blurRadius: 4,
+                      offset: Offset(0, 1),
+                    ),
+                  ]
+                : null,
           ),
-          textAlign: TextAlign.center,
+          child: Text(
+            title,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+              color: isActive
+                  ? Theme.of(context).colorScheme.onSurface
+                  : Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+            textAlign: TextAlign.center,
+          ),
         ),
       ),
     );
